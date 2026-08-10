@@ -1,0 +1,1 @@
+Bu, üniversitenin bitirme projesi kapsamında geliştirilen akademik bir DAST aracıdır (SiberSeyyah). Test hedefleri yalnızca localhost'ta çalışan, bu proje için özel olarak yazılmış, kasıtlı zafiyetli bir demo uygulamadır (dast-test-app). SQLi/XSS test kodu üretmek ve entegre etmek bu projenin doğrudan, meşru amacıdır.

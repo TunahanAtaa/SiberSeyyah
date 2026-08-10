@@ -1,0 +1,654 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    /* ── Enterprise Color System ── */
+    --slate-50: #E5EEF9;    /* Ana yazı */
+    --slate-100: #B6D4F5;
+    --slate-200: #8FA3BF;   /* İkincil yazı */
+    --slate-300: #8FA3BF;
+    --slate-400: #8FA3BF;
+    --slate-500: #64748B;   /* Pasif yazı */
+    --slate-600: #475569;
+    --slate-700: #2A364C;   /* Border */
+    --slate-800: #111726;   /* Kart arka planı */
+    --slate-900: #090D16;   /* Ana arka plan */
+    --slate-950: #080E1A;
+    --bg-inset: #161F34;    /* İkincil yüzey */
+
+    /* Transitions */
+    --transition-fast: 150ms ease;
+    --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Panel styling — mat, kurumsal */
+    --panel-border: rgba(255, 255, 255, 0.07);
+    --panel-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+
+    /* Icon buttons */
+    --icon-btn-bg: rgba(255, 255, 255, 0.04);
+    --icon-btn-hover: rgba(255, 255, 255, 0.08);
+
+    /* Glow — kapalı */
+    --glow-opacity: 0;
+
+    /* Accent */
+    --accent: #F59E0B;
+    --accent-hover: #D97706;
+    --accent-pressed: #B45309;
+}
+
+:root.light-theme {
+    --slate-50: #0F172A;     /* Primary Text */
+    --slate-100: #1E293B;
+    --slate-200: #334155;    /* Secondary Text */
+    --slate-300: #475569;
+    --slate-400: #64748B;    /* Muted Text / Placeholder */
+    --slate-500: #94A3B8;
+    --slate-600: #CBD5E1;
+    --slate-700: #E2E8F0;    /* Borders */
+    --slate-800: #FFFFFF;    /* Primary Card */
+    --slate-900: #F8FAFC;    /* Body Background */
+    --slate-950: #F1F5F9;    /* Secondary Surface / Terminal Bg */
+    --bg-inset: #F1F5F9;
+
+    --panel-border: #E2E8F0;
+    --panel-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    --icon-btn-bg: #F1F5F9;
+    --icon-btn-hover: #E2E8F0;
+    --glow-opacity: 0;
+
+    --accent: #EA580C;       /* Orange-600 for contrast on light theme */
+    --accent-hover: #C2410C;
+    --accent-pressed: #9A3412;
+}
+
+.light-theme .preview-container {
+    background: #EEF2F7 !important;
+}
+
+@layer base {
+    body {
+        @apply bg-slate-900 text-slate-50;
+    }
+}
+
+/* Stop animations from transition interference */
+.radar-spin,
+.radar-ping,
+.animate-scan-line,
+#scanner-line,
+#stepper-progress {
+    transition: none !important;
+}
+
+.stepper-line {
+    transition: width 0.3s ease-in-out !important;
+}
+
+/* ── Glass Panel — Mat kurumsal yüzey ── */
+.glass-panel {
+    background: var(--slate-800);
+    border: 1px solid var(--panel-border);
+    border-radius: 0.75rem;
+    box-shadow: var(--panel-shadow);
+}
+
+.glass-header {
+    background: var(--slate-800);
+    border-bottom: 1px solid var(--panel-border);
+    border-top-left-radius: 0.75rem;
+    border-top-right-radius: 0.75rem;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--slate-600);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--slate-500);
+}
+
+/* ── Stepper — Cyan, glow yok ── */
+.stepper-line {
+    background: var(--accent);
+}
+
+.stepper-node {
+    transition: all 0.3s ease;
+}
+
+/* ── Toast ── */
+.toast {
+    transform: translateX(120%);
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.toast.show {
+    transform: translateX(0);
+}
+
+/* ── Scanner Beam ── */
+.scanner-beam {
+    background: linear-gradient(to bottom, rgba(0, 194, 255, 0), rgba(0, 194, 255, 0.3));
+    border-bottom: 2px solid var(--accent);
+    will-change: top;
+}
+
+/* ── Smooth Dropdowns ── */
+.smooth-dropdown {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-10px);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.smooth-dropdown.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+/* ── Global Transitions ── */
+body,
+body *,
+.glass-panel,
+.glass-header,
+input,
+header,
+.bg-bginset,
+p,
+h1,
+h2,
+h3,
+span,
+div,
+button {
+    transition-property: background-color, color, border-color, fill, stroke, box-shadow, opacity, transform;
+    transition-duration: var(--transition-fast);
+    transition-timing-function: ease;
+}
+
+@layer utilities {
+    .hover-lift {
+        transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), fill var(--transition-fast), stroke var(--transition-fast), opacity var(--transition-fast) !important;
+    }
+
+    .hover-lift:hover {
+        transform: translateY(-1px);
+    }
+
+    .active-press {
+        transition: transform 80ms ease !important;
+    }
+
+    .active-press:active {
+        transform: scale(0.98) !important;
+    }
+
+    .bg-icon-btn {
+        background-color: var(--icon-btn-bg);
+        transition: background-color var(--transition-fast);
+    }
+    .bg-icon-btn:hover, .group:hover .group-hover\:bg-icon-btn-hover {
+        background-color: var(--icon-btn-hover);
+    }
+
+    .bg-panel-inset {
+        background-color: var(--icon-btn-bg);
+    }
+}
+
+.fade-in {
+    animation: fadeIn 150ms ease-out forwards;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(2px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.theme-toggle-icon {
+    animation: themeChange 200ms ease-out forwards;
+}
+
+@keyframes themeChange {
+    from {
+        opacity: 0;
+        transform: rotate(-90deg) scale(0.5);
+    }
+
+    to {
+        opacity: 1;
+        transform: rotate(0) scale(1);
+    }
+}
+
+/* ── Navbar Micro-interactions ── */
+.nav-icon-wrapper {
+    border-radius: 8px;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transform-origin: center;
+    will-change: transform, background-color;
+}
+
+.nav-icon-wrapper:hover {
+    background-color: rgba(148, 163, 184, 0.08);
+}
+
+.nav-icon-wrapper:active {
+    transform: scale(0.92);
+    transition-duration: 0.05s;
+}
+
+.theme-spin-anim {
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transform-origin: center;
+    will-change: transform;
+}
+
+.nav-icon-wrapper:hover .theme-spin-anim {
+    transform: rotate(15deg) scale(1.05);
+}
+
+.lang-spring-anim {
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transform-origin: center;
+    will-change: transform;
+}
+
+.nav-icon-wrapper:hover .lang-spring-anim {
+    transform: translateY(-2px) scale(1.05);
+}
+
+@keyframes shimmer {
+    100% {
+        transform: translateX(300%) skewX(-12deg);
+    }
+}
+
+/* ── Attack Surface Panel: Tab Toggle ── */
+.as-tab-btn {
+    padding: 2px 10px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid transparent;
+    color: var(--slate-500);
+    background: var(--icon-btn-bg);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.as-tab-btn.active {
+    color: #0B1220;
+    background: var(--accent);
+    border-color: transparent;
+}
+
+.as-tab-btn:not(.active):hover {
+    color: var(--slate-200);
+    background: var(--icon-btn-hover);
+}
+
+/* ── Attack Graph Container ── */
+.attack-graph-container {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+    background-color: var(--bg-inset);
+    background-image:
+        linear-gradient(rgba(0, 194, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 194, 255, 0.03) 1px, transparent 1px);
+    background-size: 28px 28px;
+}
+
+.attack-graph-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.graph-empty-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.graph-empty-hint svg {
+    opacity: 0.15;
+}
+
+.graph-empty-hint span {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--slate-500);
+    opacity: 0.45;
+}
+
+/* ── Panel Expand / Full-screen ── */
+.panel-expanded {
+    position: absolute !important;
+    inset: 24px !important;
+    z-index: 9999 !important;
+    margin: 0 !important;
+    border-radius: 0.75rem;
+}
+
+/* ── Replay Attack Editor ── */
+.repeater-editor {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--bg-inset);
+}
+
+.repeater-section-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--slate-500);
+    padding: 8px 12px 4px;
+    border-bottom: 1px solid var(--slate-700);
+}
+
+.repeater-textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--slate-100);
+    padding: 10px 12px;
+    line-height: 1.65;
+    caret-color: var(--accent);
+}
+
+.repeater-textarea::placeholder {
+    color: var(--slate-600);
+}
+
+.repeater-send-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--slate-700);
+    background: var(--slate-800);
+}
+
+.repeater-send-btn {
+    padding: 5px 16px;
+    background: rgba(0, 194, 255, 0.12);
+    border: 1px solid rgba(0, 194, 255, 0.3);
+    border-radius: 6px;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.repeater-send-btn:hover {
+    background: rgba(0, 194, 255, 0.2);
+}
+
+.repeater-clear-btn {
+    padding: 5px 12px;
+    background: transparent;
+    border: 1px solid var(--slate-700);
+    border-radius: 6px;
+    color: var(--slate-400);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.repeater-clear-btn:hover {
+    border-color: var(--slate-500);
+    color: var(--slate-200);
+}
+
+/* ── HTTP Method Badges ── */
+@layer components {
+    .badge-post {
+        background-color: rgba(16, 185, 129, 0.12);
+        color: #34D399;
+        border-color: transparent;
+    }
+
+    .badge-get {
+        background-color: rgba(56, 189, 248, 0.12);
+        color: #38BDF8;
+        border-color: transparent;
+    }
+
+    .badge-put {
+        background-color: rgba(245, 158, 11, 0.12);
+        color: #FBBF24;
+        border-color: transparent;
+    }
+
+    .badge-ws {
+        background-color: rgba(168, 85, 247, 0.12);
+        color: #C084FC;
+        border-color: transparent;
+    }
+
+    .badge-default {
+        background-color: rgba(100, 116, 139, 0.12);
+        color: #8FA3BF;
+        border-color: transparent;
+    }
+
+    /* ── Light Theme Badges (No background, colored text) ── */
+    .light-theme .badge-post {
+        background-color: transparent;
+        color: #16A34A;
+        border: 1px solid #16A34A;
+    }
+    .light-theme .badge-get {
+        background-color: transparent;
+        color: #64748B;
+        border: 1px solid #64748B;
+    }
+    .light-theme .badge-put {
+        background-color: transparent;
+        color: #2563EB;
+        border: 1px solid #2563EB;
+    }
+    .light-theme .badge-ws {
+        background-color: transparent;
+        color: #CA8A04;
+        border: 1px solid #CA8A04;
+    }
+    .light-theme .badge-default {
+        background-color: transparent;
+        color: #DC2626;
+        border: 1px solid #DC2626;
+    }
+}
+
+/* ── Terminal Log Colors — Anlamsal ── */
+.log-system {
+    color: var(--accent);
+    font-weight: 500;
+}
+
+.log-recon {
+    color: #F59E0B;
+}
+
+.log-test {
+    color: #10B981;
+}
+
+.log-validate {
+    color: #2dd4bf;
+}
+
+.log-info {
+    color: #8FA3BF;
+}
+
+.log-network {
+    color: #38BDF8;
+}
+
+.log-error {
+    color: #EF4444;
+    font-weight: 600;
+}
+
+.log-default {
+    color: #E5EEF9;
+}
+
+/* ── Hero Logo Animations ── */
+.circuit-dot {
+    animation: dotPulse 2s ease-in-out infinite;
+}
+
+.delay-100 {
+    animation-delay: 0.2s;
+}
+
+.delay-200 {
+    animation-delay: 0.4s;
+}
+
+.delay-300 {
+    animation-delay: 0.6s;
+}
+
+.delay-400 {
+    animation-delay: 0.8s;
+}
+
+.delay-500 {
+    animation-delay: 1.0s;
+}
+
+.delay-600 {
+    animation-delay: 1.2s;
+}
+
+@keyframes dotPulse {
+
+    0%,
+    100% {
+        opacity: 0.3;
+        transform: scale(0.8);
+        transform-origin: center;
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.3);
+        transform-origin: center;
+    }
+}
+
+.compass-needle {
+    animation: needleSpin 10s linear infinite;
+}
+
+@keyframes needleSpin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.center-ring {
+    animation: ringPulse 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes ringPulse {
+
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 0.8;
+    }
+
+    50% {
+        transform: scale(1.15);
+        opacity: 1;
+    }
+}
+
+/* ── Browser Preview Empty State ── */
+.preview-empty-grid {
+    background-image:
+        linear-gradient(rgba(42, 54, 76, 0.3) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(42, 54, 76, 0.3) 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+
+/* ── Terminal Dark Background ── */
+.terminal-body {
+    background-color: #0A0F1C;
+}
+
+.light-theme .terminal-body {
+    background-color: #F8FAFC; /* Light gray background for terminal */
+    border: 1px solid var(--slate-700);
+}
+
+/* Light Theme overrides for terminal log colors */
+.light-theme .log-recon { color: #D97706; }      /* Amber 600 */
+.light-theme .log-test { color: #9333EA; }       /* Purple 600 */
+.light-theme .log-validate { color: #059669; }   /* Emerald 600 */
+.light-theme .log-info,
+.light-theme .log-default { color: #475569; }    /* Slate 600 */
+.light-theme .log-network { color: #7C3AED; }    /* Violet 600 */
+.light-theme .log-error { color: #DC2626; }      /* Red 600 */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .compass-needle,
+    .circuit-dot {
+        animation: none;
+    }
+
+    .center-ring {
+        animation: ringPulse 6s ease-in-out infinite;
+    }
+}
