@@ -1040,7 +1040,18 @@ async def run_scan(url: str, use_tor: bool = False, auth_config: dict = None) ->
                             if post_search_url and post_search_url not in visited:
                                 parsed_ps = urlparse(post_search_url)
                                 if parsed_ps.netloc == base_domain:
-                                    visited.add(post_search_url)
+                                    # >>> DÜZELTME (v2): Eskiden burada
+                                    # visited.add(post_search_url) de yapılıyordu. Bu,
+                                    # crawl döngüsündeki "if next_url in visited: continue"
+                                    # kontrolünün bu rotayı ATLAMASINA yol açıyordu; sonuç
+                                    # olarak arama sonuç sayfası hiç extract_page_stats ile
+                                    # analiz edilmiyor, arama input'u injection_target
+                                    # olmuyordu (ör. denek uygulamada /search'teki innerHTML
+                                    # DOM-XSS'i -XSS-01- hiç test edilmiyordu). Artık rota
+                                    # yalnızca kuyruğa ekleniyor; crawl döngüsü onu gerçekten
+                                    # gezip formlarını/inputlarını çıkarıyor. (Rota zaten
+                                    # döngüde işlenince visited'a ekleniyor, bu yüzden
+                                    # XSS dispatcher'a page_urls olarak yine ulaşıyor.)
                                     if post_search_url not in queue:
                                         queue.append(post_search_url)
                                     yield _log("search_route_discovered", search_url=post_search_url, page_url=current_url_str)
