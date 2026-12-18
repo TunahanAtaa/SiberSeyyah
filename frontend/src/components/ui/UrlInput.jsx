@@ -5,13 +5,11 @@
  */
 
 import React, { useState, useRef, useEffect } from "react";
-import { Lock, ChevronDown, Globe } from "lucide-react";
+import { ChevronDown, Globe } from "lucide-react";
 
 const QUICK_TARGETS = [
-  "https://example.com",
-  "http://quotes.toscrape.com/",
-  "http://testphp.vulnweb.com/",
-  "http://demo.testfire.net/",
+  "http://localhost:3000/",
+  "http://localhost:5173/",
 ];
 
 export default function UrlInput({ value, onChange, disabled, placeholder, quickTargetsLabel }) {
@@ -36,8 +34,8 @@ export default function UrlInput({ value, onChange, disabled, placeholder, quick
 
   return (
     <div className="relative flex-1 group" ref={containerRef}>
-      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none z-10">
-        <Lock size={16} className="text-slate-500 group-focus-within:text-[var(--accent)] transition-colors" />
+      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none z-30">
+        <Globe size={16} className="text-slate-400 group-focus-within:text-[var(--accent)] transition-colors" />
       </div>
       <input
         type="url"

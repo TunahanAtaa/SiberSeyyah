@@ -12,6 +12,7 @@ import "./index.css";
 import useTheme from "./hooks/useTheme";
 import useLanguage from "./hooks/useLanguage";
 import useWebSocket from "./hooks/useWebSocket";
+import generateHtmlReport from "./utils/reportGenerator";
 
 // Components
 import LandingScreen from "./components/landing/LandingScreen";
@@ -52,6 +53,7 @@ export default function App() {
     scanStatus,
     authBlocked,
     sqliResults,
+    xssResults,
     connect,
     disconnect,
     completeScan,
@@ -67,7 +69,7 @@ export default function App() {
   function handleLandingStart() {
     window.scrollTo(0, 0);
     document.body.style.overflow = "hidden";
-    
+
     setShowDashboard(true);
     // Kısa gecikme ile dashboard'u hazır yap (CSS transition)
     requestAnimationFrame(() => {
@@ -75,7 +77,7 @@ export default function App() {
         setDashboardReady(true);
       });
     });
-    
+
     // Landing'i tamamen unmount et
     setTimeout(() => {
       setShowLanding(false);
@@ -147,7 +149,7 @@ export default function App() {
     <div className={`relative w-full antialiased text-sm font-sans ${showLanding ? "min-h-screen" : "h-screen overflow-hidden"}`}>
       {/* Landing Screen */}
       {showLanding && (
-        <LandingScreen onStart={handleLandingStart} theme={theme} onToggleTheme={toggleTheme} t={t} />
+        <LandingScreen onStart={handleLandingStart} theme={theme} onToggleTheme={toggleTheme} t={t} lang={lang} onToggleLanguage={toggleLanguage} />
       )}
 
       {/* Dashboard */}
@@ -166,7 +168,17 @@ export default function App() {
             lang={lang}
             onToggleLanguage={toggleLanguage}
             t={t}
-            onExportPdf={() => {}}
+            onExportPdf={() => {
+              generateHtmlReport({
+                targetUrl,
+                sqliResults,
+                xssResults,
+                endpoints,
+                elapsedTime,
+                t,
+                formatT: format
+              });
+            }}
             authConfig={authConfig}
             setAuthConfig={setAuthConfig}
           />
@@ -181,8 +193,10 @@ export default function App() {
             screenshotSrc={screenshotSrc}
             authBlocked={authBlocked}
             sqliResults={sqliResults}
+            xssResults={xssResults}
             onOpenAuth={() => setAuthConfig(prev => ({ ...prev, enabled: true }))}
             t={t}
+            format={format}
             toastVisible={toastVisible}
             onToastClose={() => setToastVisible(false)}
           />

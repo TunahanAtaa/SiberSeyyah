@@ -24,19 +24,24 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete }) 
   const [logs, setLogs] = useState([]);
   const [endpoints, setEndpoints] = useState([]);
   const [sqliResults, setSqliResults] = useState([]);
+  const [xssResults, setXssResults] = useState([]);
   const [screenshotSrc, setScreenshotSrc] = useState(null);
   const [scanStatus, setScanStatus] = useState("idle"); // idle | scanning | completed | stopped
   const [authBlocked, setAuthBlocked] = useState([]);
   const wsRef = useRef(null);
 
-  const addLog = useCallback((msg) => {
+  const addLog = useCallback((data) => {
     const timestamp = new Date().toLocaleTimeString("tr-TR", {
       hour12: false,
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
     });
-    setLogs((prev) => [...prev, { timestamp, msg }]);
+    if (typeof data === "string") {
+      setLogs((prev) => [...prev, { timestamp, raw: data }]);
+    } else {
+      setLogs((prev) => [...prev, { timestamp, ...data }]);
+    }
   }, []);
 
   const connect = useCallback(
@@ -52,7 +57,7 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete }) 
       setScanStatus("scanning");
 
       // Başlangıç header log'u
-      addLog(formatT("cli_run", { url: targetUrl }));
+      addLog({ key: "cli_run", url: targetUrl });
 
       try {
         const ws = new WebSocket(WS_URL);
@@ -69,8 +74,8 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete }) 
           }
           const payload = JSON.stringify(payloadObj);
           ws.send(payload);
-          addLog(formatT("ws_connected", { url: WS_URL }));
-          addLog(formatT("ws_command_sent", { payload }));
+          addLog({ key: "ws_connected", url: WS_URL });
+          addLog({ key: "ws_command_sent", payload });
         });
 
         ws.addEventListener("message", (event) => {
@@ -90,20 +95,20 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete }) 
 
           if (data.type === "log") {
             if (data.key) {
-              addLog(formatT(data.key, data));
+              addLog(data);
             } else if (data.message) {
-              addLog("[SUNUCU] " + data.message);
+              addLog({ raw: "[SUNUCU] " + data.message });
             }
           } else if (data.type === "status" && data.key === "completed") {
-            addLog(formatT("ws_scan_completed"));
+            addLog({ key: "ws_scan_completed" });
             if (onScanComplete) {
               onScanComplete();
             }
           } else if (data.type === "error") {
             if (data.key) {
-              addLog("[HATA] " + formatT(data.key, data));
+              addLog({ ...data, isError: true });
             } else if (data.message) {
-              addLog("[HATA] " + data.message);
+              addLog({ raw: "[HATA] " + data.message, isError: true });
             }
           } else if (data.type === "endpoints") {
             if (data.data) {
@@ -115,20 +120,22 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete }) 
             setAuthBlocked(data.data || []);
           } else if (data.type === "sqli_results") {
             setSqliResults(data.data || []);
+          } else if (data.type === "xss_results") {
+            setXssResults(data.data || []);
           } else {
             addLog("[WS] " + JSON.stringify(data));
           }
         });
 
         ws.addEventListener("error", () => {
-          addLog(formatT("ws_conn_error"));
+          addLog({ key: "ws_conn_error" });
         });
 
         ws.addEventListener("close", (event) => {
-          addLog(formatT("ws_conn_closed", { code: event.code }));
+          addLog({ key: "ws_conn_closed", code: event.code });
         });
       } catch (e) {
-        addLog("[HATA] WebSocket bağlantısı kurulamadı: " + e.message);
+        addLog({ raw: "[HATA] WebSocket bağlantısı kurulamadı: " + e.message, isError: true });
       }
     },
     [addLog, formatT]
@@ -151,6 +158,7 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete }) 
     setScanStatus("idle");
     setAuthBlocked([]);
     setSqliResults([]);
+    setXssResults([]);
   }, []);
 
   return {
@@ -161,6 +169,7 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete }) 
     scanStatus,
     authBlocked,
     sqliResults,
+    xssResults,
     connect,
     disconnect,
     completeScan,

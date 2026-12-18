@@ -2,25 +2,86 @@
 core/xss_dispatcher.py
 ------------------------
 Faz 2 - XSS doğrulama modülü.
-Injection targets listesindeki form alanlarına XSS payload'ı yazıp
-gerçekten DOM'da JavaScript olarak çalışıp çalışmadığını doğrular.
+
+Test stratejileri:
+1. Form tabanlı - Reflected: injection_targets'teki form alanlarına payload
+   yazıp gönderip AYNI sayfa/oturumda DOM'da JS çalışıp çalışmadığını doğrular.
+2. Form tabanlı - Stored: reflected'da tetiklenmeyen payload için, gönderim
+   sonrası TEMİZ bir context'te sayfa yeniden yüklenir (gerekirse "yorum/
+   comment/load/göster/yükle" butonlarına tıklanır) ve kalıcı XSS doğrulanır.
+3. URL tabanlı (reflected / DOM XSS):
+   (a) Genel fragment/query parametre isimleri (status, config, debug...)
+   (b) YENİ: Keşfedilen her GET query parametresi (ör. arama "q"si) ve küçük
+       bir yüksek-sinyal kelime listesi (q, search, query, id, redirect...),
+       keşfedilen her SPA hash-route'u (#/..., ör. #/search) ÜZERİNDE denenir.
+       Böylece "istemci tarafında route parametresini okuyup innerHTML'e basan"
+       SPA DOM-XSS'leri (OWASP Juice Shop arama DOM-XSS'i gibi) genel biçimde
+       yakalanabilir — hiçbir uygulamaya hardcode değil.
+
+v4 NOTU (XSS güçlendirmesi):
+  - Payload seti çeşitlendirildi: <img onerror>, <svg onload>,
+    <iframe src="javascript:...">. Angular gibi framework'lerde sink'in
+    innerHTML/bypassSecurityTrustHtml olmasına göre farklı vektörler tutar.
+  - URL tabanlı test artık SPA hash-route'larını ve keşfedilen parametre
+    adlarını hesaba katıyor (eski kod yalnızca sabit bir isim listesini ve
+    yalnızca "#anahtar=deger" düz fragment biçimini deniyordu; "#/route?param="
+    biçimini hiç denemiyordu).
+  - Toplam URL-XSS navigasyonu bir bütçeyle (XSS_URL_NAV_BUDGET) sınırlanır
+    ki tarama makul sürede bitsin.
+
+Mimari not: Login burada tekrar yapılmaz; scanner.py'de yakalanan oturum
+durumu (storage_state) buraya aktarılır.
+
+NOT (canlı terminal): test fonksiyonları async generator'dır; en son yield
+{"__result__": result}. run_xss_tests en sonda
+{"type": "xss_results_internal", "data": [...]} yield eder.
 """
 
+import json
 import random
 import string
+from urllib.parse import quote, urlsplit, urlunsplit, parse_qs, urlencode
 from playwright.async_api import async_playwright
+
+
+def _log(message: str) -> str:
+    return json.dumps({"type": "log", "message": message}, ensure_ascii=False)
 
 
 def _rand_token(n=8):
     return ''.join(random.choices(string.ascii_lowercase + string.digits, k=n))
 
 
+def _xss_payloads(token: str):
+    m = f"window.__sbxss_{token}=true"
+    return [
+        f'<img src=x onerror="{m}">',
+        f'<svg onload="{m}">',
+        f'<iframe src="javascript:{m}"></iframe>',
+        f'"><img src=x onerror="{m}">',
+    ]
+
+
+# URL-XSS toplam navigasyon bütçesi (her navigasyon ~1.5 sn).
+XSS_URL_NAV_BUDGET = 90
+
+# Keşfedilen parametrelere EKLENEN yüksek-sinyal parametre adları.
+XSS_PARAM_WORDLIST = [
+    "q", "search", "query", "s", "keyword", "id", "redirect",
+    "to", "url", "returnUrl", "next", "callback", "msg", "message",
+    "status", "config", "debug", "name", "title", "error",
+]
+
+
+# ──────────────────────────────────────────────────────────────
+# 1. Form tabanlı XSS (reflected + stored)
+# ──────────────────────────────────────────────────────────────
+
 async def _locate_field(page, target: dict):
-    """Hedefteki alanı, isim/id veya pozisyon bilgisine göre bulur."""
     identified_by_position = target.get("identified_by_position", False)
     param_name = target.get("param_name")
 
-    if not identified_by_position:
+    if not identified_by_position and param_name:
         selector = f"[name='{param_name}'], #{param_name}"
         locator = page.locator(selector).first
     else:
@@ -35,48 +96,71 @@ async def _locate_field(page, target: dict):
                 "input[type='text'], input[type='search'], input:not([type]), textarea"
             ).nth(field_idx)
 
-    if await locator.count() == 0:
+    try:
+        if await locator.count() == 0:
+            return None
+    except Exception:
         return None
     return locator
 
 
-async def _login_if_needed(page, auth_config: dict, base_url: str):
-    """Verilen auth bilgisiyle login olur. Form yoksa/başarısızsa sessizce devam eder."""
-    if not auth_config or not auth_config.get("enabled"):
-        return
+STORED_TRIGGER_KEYWORDS = ["yorum", "comment", "load", "göster", "goster", "yükle", "yukle", "show"]
 
-    login_path = auth_config.get("login_path") or "/"
-    from urllib.parse import urljoin
-    login_url = urljoin(base_url, login_path)
+
+async def _check_stored_execution(browser, page_url: str, token: str, storage_state: dict = None):
+    out = {"triggered": False, "trigger_button": None}
+
+    context_kwargs = {"ignore_https_errors": True}
+    if storage_state:
+        context_kwargs["storage_state"] = storage_state
+
+    context = await browser.new_context(**context_kwargs)
+    page = await context.new_page()
 
     try:
-        await page.goto(login_url, wait_until="domcontentloaded", timeout=15000)
-        await page.wait_for_selector("form", timeout=5000)
-
-        pw_input = page.locator("input[type='password']").first
-        if await pw_input.count() == 0:
-            return
-
-        form = pw_input.locator("xpath=ancestor::form[1]")
-        un_input = form.locator("input[type='text'], input[type='email']").first
-        if await un_input.count() == 0:
-            return
-
-        await un_input.fill(auth_config.get("username", ""))
-        await pw_input.fill(auth_config.get("password", ""))
-
-        submit_btn = form.locator("button[type='submit'], input[type='submit']").first
-        if await submit_btn.count() > 0:
-            await submit_btn.click()
-        else:
-            await form.evaluate("f => f.submit()")
-
+        yield _log(f"[XSS] Kalıcılık (stored) kontrolü: '{page_url}' temiz bir oturumda yeniden yükleniyor...")
+        await page.goto(page_url, wait_until="domcontentloaded", timeout=15000)
         await page.wait_for_timeout(1500)
-    except Exception:
-        pass
+
+        triggered = await page.evaluate(f"() => window.__sbxss_{token} === true")
+        if triggered:
+            out["triggered"] = True
+            yield {"__result__": out}
+            return
+
+        try:
+            buttons = await page.locator("button").all()
+        except Exception:
+            buttons = []
+
+        for btn in buttons:
+            try:
+                btn_text = (await btn.inner_text() or "").strip()
+                btn_text_lower = btn_text.lower()
+                if not btn_text_lower or not any(k in btn_text_lower for k in STORED_TRIGGER_KEYWORDS):
+                    continue
+
+                yield _log(f"[XSS] Kalıcılık kontrolü: '{btn_text}' butonuna tıklanıp tekrar kontrol ediliyor...")
+                await btn.click(timeout=3000)
+                await page.wait_for_timeout(1500)
+
+                triggered = await page.evaluate(f"() => window.__sbxss_{token} === true")
+                if triggered:
+                    out["triggered"] = True
+                    out["trigger_button"] = btn_text
+                    yield {"__result__": out}
+                    return
+            except Exception:
+                continue
+    except Exception as e:
+        out["error"] = str(e)
+    finally:
+        await context.close()
+
+    yield {"__result__": out}
 
 
-async def test_xss_form_target(browser, target: dict, auth_config: dict = None) -> dict:
+async def test_xss_form_target(browser, target: dict, storage_state: dict = None):
     result = {
         "target": target,
         "vulnerable": False,
@@ -85,65 +169,170 @@ async def test_xss_form_target(browser, target: dict, auth_config: dict = None) 
     }
 
     token = _rand_token()
-    payload = f'<img src=x onerror="window.__sbxss_{token}=true">'
+    payloads = _xss_payloads(token)
 
-    context = await browser.new_context(ignore_https_errors=True)
+    context_kwargs = {"ignore_https_errors": True}
+    if storage_state:
+        context_kwargs["storage_state"] = storage_state
+
+    context = await browser.new_context(**context_kwargs)
     page = await context.new_page()
 
-    try:
-        await _login_if_needed(page, auth_config, target["url"])
+    submitted = False
 
+    try:
+        yield _log(f"[XSS] '{target['url']}' → '{target.get('param_name')}' alanına payload gönderiliyor...")
         await page.goto(target["url"], wait_until="domcontentloaded", timeout=15000)
+        await page.wait_for_timeout(1000)
 
         try:
-            await page.wait_for_selector("form, input", timeout=5000)
+            await page.wait_for_selector("form, input, textarea", timeout=5000)
         except Exception:
             pass
 
-        locator = await _locate_field(page, target)
-        if locator is None:
-            result["error"] = "Alan bulunamadı"
-            return result
+        result["debug_current_url"] = page.url
 
-        await locator.fill(payload)
+        # Birden çok payload vektörü dene (ilk tetiklenen kazanır).
+        for payload in payloads:
+            locator = await _locate_field(page, target)
+            if locator is None:
+                result["error"] = "Alan bulunamadı"
+                break
 
-        submit_btn = page.locator("button[type='submit'], input[type='submit']").first
-        if await submit_btn.count() > 0:
-            await submit_btn.click()
-        else:
-            await locator.press("Enter")
+            try:
+                await locator.fill(payload, timeout=4000)
+            except Exception:
+                continue
 
-        await page.wait_for_timeout(1500)
+            submit_btn = page.locator("button[type='submit'], input[type='submit']").first
+            try:
+                if await submit_btn.count() > 0:
+                    await submit_btn.click(timeout=3000)
+                else:
+                    await locator.press("Enter")
+            except Exception:
+                pass
 
-        triggered = await page.evaluate(f"() => window.__sbxss_{token} === true")
+            submitted = True
+            await page.wait_for_timeout(1200)
 
-        if triggered:
-            result["vulnerable"] = True
-            result["detection_method"] = "dom_execution"
-            result["evidence"] = (
-                f"Payload alana yazılıp gönderildiğinde tarayıcıda JavaScript çalıştı "
-                f"(marker: __sbxss_{token})."
-            )
+            triggered = await page.evaluate(f"() => window.__sbxss_{token} === true")
+            if triggered:
+                result["vulnerable"] = True
+                result["detection_method"] = "dom_execution_reflected"
+                result["evidence"] = (
+                    f"Payload ({payload}) alana yazılıp gönderildiğinde, aynı sayfa/oturumda "
+                    f"tarayıcıda JavaScript çalıştı (marker: __sbxss_{token})."
+                )
+                yield _log(f"[XSS] '{target['url']}' → '{target.get('param_name')}' alanında ZAFİYET DOĞRULANDI (reflected).")
+                break
     except Exception as e:
         result["error"] = str(e)
     finally:
         await context.close()
 
-    return result
+    if submitted and not result["vulnerable"]:
+        yield _log(f"[XSS] '{target['url']}' hemen tetiklenmedi, kalıcılık (stored) kontrolü başlatılıyor...")
+        stored = {"triggered": False}
+        async for item in _check_stored_execution(browser, target["url"], token, storage_state=storage_state):
+            if isinstance(item, dict) and "__result__" in item:
+                stored = item["__result__"]
+            else:
+                yield item
+        result["stored_check"] = stored
+
+        if stored.get("triggered"):
+            result["vulnerable"] = True
+            result["detection_method"] = "dom_execution_stored"
+            evidence = (
+                f"Payload bir forma gönderildikten sonra hemen çalışmadı; ancak TEMİZ bir "
+                f"tarayıcı oturumunda sayfa yeniden yüklendiğinde "
+            )
+            if stored.get("trigger_button"):
+                evidence += f"ve '{stored['trigger_button']}' butonuna tıklandığında "
+            evidence += f"kalıcı biçimde JavaScript çalıştı (marker: __sbxss_{token})."
+            result["evidence"] = evidence
+            yield _log(f"[XSS] '{target['url']}' → '{target.get('param_name')}' alanında ZAFİYET DOĞRULANDI (stored).")
+
+    yield {"__result__": result}
 
 
-async def run_xss_tests(injection_targets: list, auth_config: dict = None) -> list:
+# ──────────────────────────────────────────────────────────────
+# 2. URL tabanlı XSS (SPA hash-route + query/fragment reflected / DOM)
+# ──────────────────────────────────────────────────────────────
+
+def _origin(u: str) -> str:
+    p = urlsplit(u)
+    return f"{p.scheme}://{p.netloc}"
+
+
+def _extract_hash_route(u: str):
+    """'http://h/#/search?q=x' -> '/search'. Hash yoksa None."""
+    if "#" in u:
+        frag = u.split("#", 1)[1]
+        route = frag.split("?", 1)[0]
+        if route:
+            return route
+    return None
+
+
+def _build_url(origin: str, route: str, param: str, payload: str):
+    """route verilmişse '#/route?param=payload', yoksa '?param=payload'."""
+    enc = quote(payload, safe="")
+    if route:
+        return f"{origin}/#{route}?{param}={enc}"
+    return f"{origin}/?{param}={enc}"
+
+
+def _build_fragment_url(origin: str, route: str, param: str, payload: str):
+    """Düz fragment biçimi: '#param=payload' veya '#/route&param=payload' benzeri."""
+    enc = quote(payload, safe="")
+    if route:
+        return f"{origin}/#{route}&{param}={enc}"
+    return f"{origin}/#{param}={enc}"
+
+
+async def test_xss_url_reflected(browser, target_url: str, token: str, label: str,
+                                 storage_state: dict = None):
     """
-    Sadece arama/metin alanı türündeki FORM hedeflerine XSS testi uygular
-    (login formu gibi ilgisiz alanları hariç tutar).
-    auth_config verilirse, her hedefe gitmeden önce login olunur (korumalı
-    sayfalara erişebilmek için).
+    Tek bir hazır URL'yi açıp DOM'da JS çalıştı mı kontrol eder.
+    Async generator. En sonda {"__result__": triggered_bool}.
     """
+    context_kwargs = {"ignore_https_errors": True}
+    if storage_state:
+        context_kwargs["storage_state"] = storage_state
+
+    context = await browser.new_context(**context_kwargs)
+    page = await context.new_page()
+    triggered = False
+    try:
+        await page.goto(target_url, wait_until="domcontentloaded", timeout=15000)
+        await page.wait_for_timeout(1300)
+        triggered = await page.evaluate(f"() => window.__sbxss_{token} === true")
+    except Exception:
+        pass
+    finally:
+        await context.close()
+    yield {"__result__": triggered}
+
+
+# ──────────────────────────────────────────────────────────────
+# Ana giriş noktası
+# ──────────────────────────────────────────────────────────────
+
+async def run_xss_tests(injection_targets: list, storage_state: dict = None,
+                         page_urls: list = None):
     form_targets = [
         t for t in injection_targets
         if t.get("method") == "FORM"
         and t.get("param_source") == "form_field"
         and t.get("field_type") in ("text", "email", "search", "textarea")
+    ]
+
+    # Keşfedilen GET query parametre adları (ör. arama 'q').
+    discovered_params = [
+        t.get("param_name") for t in injection_targets
+        if t.get("method") == "GET" and t.get("param_source") == "query" and t.get("param_name")
     ]
 
     results = []
@@ -153,10 +342,119 @@ async def run_xss_tests(injection_targets: list, auth_config: dict = None) -> li
             args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
         )
         try:
+            # --- 1. Form alanları (reflected + stored) ---
             for target in form_targets:
-                res = await test_xss_form_target(browser, target, auth_config=auth_config)
-                results.append(res)
+                async for item in test_xss_form_target(browser, target, storage_state=storage_state):
+                    if isinstance(item, dict) and "__result__" in item:
+                        results.append(item["__result__"])
+                    else:
+                        yield item
+
+            # --- 2. URL tabanlı (SPA route + query/fragment) ---
+            if page_urls:
+                origin = _origin(page_urls[0])
+
+                # Keşfedilen hash-route'lar + kök (None = kök).
+                routes = []
+                seen_routes = set()
+                for u in page_urls:
+                    r = _extract_hash_route(u)
+                    key = r or "__root__"
+                    if key not in seen_routes:
+                        seen_routes.add(key)
+                        routes.append(r)
+                if None not in routes:
+                    routes.append(None)
+
+                # >>> Route önceliklendirme: adı "arama/sonuç" çağrıştıran
+                # route'lar (örn. /search, /find, /results) ÖNCE test edilsin;
+                # DOM-XSS en sık böyle sayfalarda olur. Sonra kök, sonra diğerleri.
+                # Bu bir genel sezgi — hiçbir uygulamaya özel URL hardcode değil.
+                SEARCHY = ("search", "find", "result", "query", "ara", "sonuc", "sonuç", "q=")
+
+                def _route_rank(r):
+                    if r and any(k in r.lower() for k in SEARCHY):
+                        return 0
+                    if r is None:
+                        return 1
+                    return 2
+                routes.sort(key=_route_rank)
+
+                # Parametre adları: keşfedilenler + kelime listesi (tekilleştir).
+                full_params = []
+                seen_params = set()
+                for p in discovered_params + XSS_PARAM_WORDLIST:
+                    if p and p not in seen_params:
+                        seen_params.add(p)
+                        full_params.append(p)
+
+                nav_count = 0
+                budget_hit = False
+
+                for route in routes:
+                    if budget_hit:
+                        break
+                    rank = _route_rank(route)
+                    # Öncelikli (arama-benzeri) route'larda ve kökte tüm kelime
+                    # listesini dene; diğer route'larda SADECE keşfedilen
+                    # parametreleri dene (bütçeyi boşa harcama).
+                    if rank <= 1:
+                        param_names = full_params[:12]
+                    else:
+                        param_names = (discovered_params or [])[:4]
+                    if not param_names:
+                        continue
+
+                    for param in param_names:
+                        if nav_count >= XSS_URL_NAV_BUDGET:
+                            budget_hit = True
+                            yield _log("[XSS] URL tabanlı test bütçesi doldu, kalan kombinasyonlar atlandı.")
+                            break
+
+                        token = _rand_token()
+                        # URL testinde tek, güvenilir vektör: <img onerror> (innerHTML
+                        # sink'lerinde tutar). Builders: hash-query + düz-fragment.
+                        payload = _xss_payloads(token)[0]
+                        loc_label = f"SPA route '{route}'" if route else "kök URL"
+                        yield _log(f"[XSS] '{origin}' → '{param}' parametresi {loc_label} üzerinde (URL tabanlı) deneniyor...")
+
+                        hit = False
+                        hit_url = None
+                        for builder in (_build_url, _build_fragment_url):
+                            target_url = builder(origin, route, param, payload)
+                            nav_count += 1
+                            async for item in test_xss_url_reflected(
+                                browser, target_url, token, loc_label, storage_state=storage_state
+                            ):
+                                if isinstance(item, dict) and "__result__" in item:
+                                    if item["__result__"]:
+                                        hit = True
+                                        hit_url = target_url
+                                else:
+                                    yield item
+                            if hit:
+                                break
+                            if nav_count >= XSS_URL_NAV_BUDGET:
+                                break
+
+                        if hit:
+                            results.append({
+                                "target": {
+                                    "url": hit_url,
+                                    "method": "GET",
+                                    "param_name": param,
+                                    "param_source": "url_dom_xss",
+                                },
+                                "vulnerable": True,
+                                "detection_method": "dom_execution",
+                                "evidence": (
+                                    f"'{param}' parametresi {loc_label} üzerinden gönderilen payload, "
+                                    f"sayfa yüklenirken tarayıcıda JavaScript olarak çalıştı "
+                                    f"(DOM-based/reflected XSS). Tetikleyen URL: {hit_url}"
+                                ),
+                            })
+                            yield _log(f"[XSS] '{param}' ({loc_label}) üzerinde ZAFİYET DOĞRULANDI (URL tabanlı DOM-XSS).")
         finally:
             await browser.close()
 
-    return results
+    yield json.dumps({"type": "xss_results_internal", "data": results}, ensure_ascii=False)
