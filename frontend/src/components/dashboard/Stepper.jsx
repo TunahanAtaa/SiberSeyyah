@@ -7,11 +7,15 @@
 import React from "react";
 import { Check } from "lucide-react";
 
-export default function Stepper({ currentStep, t }) {
+export default function Stepper({ currentStep, scanStatus, t }) {
   const steps = t("stepper") || [];
+  const isCompleted = scanStatus === "completed";
 
-  const totalWidth =
-    steps.length > 1 ? (currentStep / (steps.length - 1)) * 100 : 0;
+  const totalWidth = isCompleted
+    ? 100
+    : steps.length > 1
+    ? (currentStep / (steps.length - 1)) * 100
+    : 0;
 
   return (
     <div className="mx-6 mt-5 shrink-0">
@@ -32,7 +36,7 @@ export default function Stepper({ currentStep, t }) {
               let textClass = "absolute -bottom-6 left-1/2 -translate-x-1/2 text-[11px] font-medium whitespace-nowrap text-slate-500 transition-colors duration-[250ms] ease-out";
               let showCheck = false;
 
-              if (index < currentStep) {
+              if (isCompleted || index < currentStep) {
                 nodeClass = "w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-xs bg-[var(--accent)] border-[var(--accent)] text-[#0B1220] transition-all duration-[250ms] ease-out";
                 textClass = "absolute -bottom-6 left-1/2 -translate-x-1/2 text-[11px] font-medium whitespace-nowrap text-[var(--accent-hover)] transition-colors duration-[250ms] ease-out";
                 showCheck = true;

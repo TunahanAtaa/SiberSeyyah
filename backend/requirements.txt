@@ -1,3 +1,9 @@
-fastapi>=0.111.0
-uvicorn[standard]>=0.29.0
-websockets>=12.0
+fastapi==0.135.3
+uvicorn==0.40.0
+starlette==1.0.0
+pydantic==2.12.5
+pydantic_core==2.41.5
+websockets==15.0.1
+playwright==1.62.0
+httpx==0.28.1
+python-dotenv==1.2.2

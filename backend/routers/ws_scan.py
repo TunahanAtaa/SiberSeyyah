@@ -117,7 +117,7 @@ async def ws_scan(websocket: WebSocket) -> None:
                     logger.info("Kullanıcı taramayı durdurdu, task iptal ediliyor...")
                     scan_task.cancel()
                     # Bilgi ver
-                    await websocket.send_text(json.dumps({"type": "log", "message": "Tarama kullanıcı tarafından durduruldu."}, ensure_ascii=False))
+                    await websocket.send_text(json.dumps({"type": "log", "key": "scan_stopped_by_user"}, ensure_ascii=False))
                     break
             except asyncio.TimeoutError:
                 continue
