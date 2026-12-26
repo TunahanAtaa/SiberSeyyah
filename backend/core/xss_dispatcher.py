@@ -211,6 +211,21 @@ async def test_xss_form_target(browser, target: dict, storage_state: dict = None
                 result["error"] = "Alan bulunamadı"
                 break
 
+            # >>> v3: İstemci tarafı maxlength, payload'dan kısaysa DOM'da
+            # kaldır/yükselt. Aksi halde tarayıcı girişi keser ve örn. DVWA
+            # guestbook'unun (txtName maxlength=10, mtxMessage maxlength=50)
+            # stored XSS'i hiç tetiklenmez. Bu yalnız girdi kapsamı düzeltmesidir;
+            # tespit mantığı (marker yürütme kontrolü) aynıdır.
+            try:
+                await locator.evaluate(
+                    "(el, n) => { if (el && typeof el.maxLength === 'number' "
+                    "&& el.maxLength !== -1 && el.maxLength < n) { "
+                    "el.removeAttribute('maxlength'); try { el.maxLength = -1; } catch(e){} } }",
+                    len(payload),
+                )
+            except Exception:
+                pass
+
             try:
                 await locator.fill(payload, timeout=4000)
             except Exception:

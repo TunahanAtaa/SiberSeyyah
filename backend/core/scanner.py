@@ -791,6 +791,18 @@ async def run_scan(url: str, use_tor: bool = False, auth_config: dict = None) ->
 
             def add_form_targets(form_inventory, page_url):
                 for form_idx, form in enumerate(form_inventory):
+                    # >>> v3: Bu formun gönderim hedefi/yöntemi ve kardeş alan
+                    # (name=value) çiftleri. Yalnız gerçek <form> (form_tag) ve
+                    # bir action'ı olanlar SQLi için kullanılabilir; sözde-formların
+                    # (React SPA onSubmit) gerçek bir HTTP action'ı yoktur.
+                    form_tag = form.get("form_tag", True)
+                    action_url = form.get("action") if form_tag else None
+                    http_method = (form.get("method") or "get").upper() if form_tag else None
+                    sibling_params = {}
+                    for f in form["fields"]:
+                        fn = f.get("name")
+                        if fn:
+                            sibling_params[fn] = f.get("value") or ""
                     for field_idx, field in enumerate(form["fields"]):
                         if field["type"] in ("text", "email", "search", "password", "textarea"):
                             identifier = field.get("name") or field.get("id")
@@ -808,11 +820,15 @@ async def run_scan(url: str, use_tor: bool = False, auth_config: dict = None) ->
                                     "method": "FORM",
                                     "param_name": identifier,
                                     "param_source": "form_field",
-                                    "form_tag": form.get("form_tag", True),
+                                    "form_tag": form_tag,
                                     "field_type": field["type"],
                                     "form_index": form_idx,
                                     "field_index": field_idx,
-                                    "identified_by_position": using_fallback
+                                    "identified_by_position": using_fallback,
+                                    # >>> v3: SQLi motorunun klasik formları test etmesi için.
+                                    "action_url": action_url,
+                                    "http_method": http_method,
+                                    "sibling_params": sibling_params,
                                 })
 
             # Form field envanterini çıkar ve gönder
@@ -832,10 +848,24 @@ async def run_scan(url: str, use_tor: bool = False, auth_config: dict = None) ->
                             const typeAttr = i.getAttribute('type') || i.tagName.toLowerCase();
                             const idAttr = i.getAttribute('id');
                             const placeholder = i.getAttribute('placeholder');
-                            fieldList.push({"name": name, "type": typeAttr, "id": idAttr, "placeholder": placeholder});
+                            // >>> v3: kardeş alanların mevcut değeri (SQLi için geçerli bir
+                            // temel istek kurabilmek adına; ör. DVWA'da "Submit=Submit"
+                            // gönder butonu değeri de istek gövdesine dahil olmalı).
+                            let val = null;
+                            try { val = i.value; } catch (e) { val = null; }
+                            fieldList.push({"name": name, "type": typeAttr, "id": idAttr, "placeholder": placeholder, "value": val});
                         });
                         if (fieldList.length > 0) {
-                            inventory.push({"fields": fieldList, "form_tag": true});
+                            // >>> v3: formun gerçek gönderim hedefi (action, çözülmüş mutlak
+                            // URL) ve yöntemi (GET/POST). Bunlar form_field hedeflerine
+                            // iliştirilip SQLi motorunun klasik HTML formlarını da test
+                            // etmesini sağlar. action yoksa tarayıcı sayfa URL'sini verir.
+                            inventory.push({
+                                "fields": fieldList,
+                                "form_tag": true,
+                                "action": (form.action || null),
+                                "method": ((form.getAttribute('method') || 'get').toLowerCase())
+                            });
                         }
                     });
 

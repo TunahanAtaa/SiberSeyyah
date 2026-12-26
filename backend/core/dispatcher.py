@@ -128,10 +128,25 @@ def _body_has_sql_signature(text: str) -> bool:
 
 
 # ──────────────────────────────────────────────────────────────
+# v3: GET/POST istek yardımcısı — tespit mantığı aynı kalsın diye
+# tüm istekler buradan geçer. form_field hedefleri için method POST
+# olabilir ve kardeş alanlar (base_params) her isteğe eklenir.
+# ──────────────────────────────────────────────────────────────
+
+async def _send(client, method, url, param, value, headers, base_params=None):
+    params = dict(base_params or {})
+    params[param] = value
+    if (method or "GET").upper() == "POST":
+        return await client.post(url, data=params, headers=headers, timeout=10.0)
+    return await client.get(url, params=params, headers=headers, timeout=10.0)
+
+
+# ──────────────────────────────────────────────────────────────
 # UNION-based: bağlam + sütun sayısı + marker enjeksiyonu
 # ──────────────────────────────────────────────────────────────
 
-async def _union_probe(client, url, param, baseline_value, baseline_status, headers):
+async def _union_probe(client, url, param, baseline_value, baseline_status, headers,
+                       method="GET", base_params=None):
     """
     Async generator. İKİ AŞAMALI UNION tespiti (hız + doğruluk için):
 
@@ -153,7 +168,7 @@ async def _union_probe(client, url, param, baseline_value, baseline_status, head
             # AŞAMA 1: nötrleme probu
             neutralize = f"{baseline_value}{prefix}{comment}"
             try:
-                nz = await client.get(url, params={param: neutralize}, headers=headers, timeout=10.0)
+                nz = await _send(client, method, url, param, neutralize, headers, base_params)
             except Exception:
                 continue
             if nz.status_code != baseline_status:
@@ -167,7 +182,7 @@ async def _union_probe(client, url, param, baseline_value, baseline_status, head
                 cols = ",".join([f"'{marker}{i}'" for i in range(ncols)])
                 payload = f"{baseline_value}{prefix} UNION SELECT {cols}{comment}"
                 try:
-                    resp = await client.get(url, params={param: payload}, headers=headers, timeout=10.0)
+                    resp = await _send(client, method, url, param, payload, headers, base_params)
                 except Exception:
                     continue
                 if resp.status_code < 500 and marker in resp.text:
@@ -192,9 +207,19 @@ async def test_sqli_get_target(client: httpx.AsyncClient, target: dict, headers:
     Sıra: error-based -> boolean-based -> (enjekte sinyali varsa) UNION.
     UNION doğrulanırsa (veri sızdırma kanıtı) en zengin bulgu olarak öne alınır.
     """
-    url = target["url"]
     param = target["param_name"]
-    baseline_value = target.get("original_value") or "test"
+    # >>> v3: Hedef bir form_field ise formun gerçek action'ına ve yöntemine
+    # (GET/POST) karşı, kardeş alanlar (base_params) eklenerek test edilir.
+    # XHR GET-query hedeflerinde davranış eskisiyle aynıdır (method=GET, base_params boş).
+    method = (target.get("http_method") or "GET").upper()
+    base_params = dict(target.get("sibling_params") or {})
+    base_params.pop(param, None)  # enjekte edilen alan base'ten çıkarılır
+    url = target.get("action_url") or target["url"]
+    baseline_value = (
+        target.get("original_value")
+        or (target.get("sibling_params") or {}).get(param)
+        or "test"
+    )
 
     result = {
         "target": target,
@@ -204,8 +229,8 @@ async def test_sqli_get_target(client: httpx.AsyncClient, target: dict, headers:
     }
 
     try:
-        yield _log(f"[SQLi] '{url}' → '{param}' parametresi için referans (baseline) istek gönderiliyor...")
-        baseline_resp = await client.get(url, params={param: baseline_value}, headers=headers, timeout=10.0)
+        yield _log(f"[SQLi] '{url}' → '{param}' parametresi için referans (baseline) istek gönderiliyor ({method})...")
+        baseline_resp = await _send(client, method, url, param, baseline_value, headers, base_params)
         baseline_status = baseline_resp.status_code
         baseline_len = len(baseline_resp.text)
         baseline_has_sig = _body_has_sql_signature(baseline_resp.text)
@@ -216,7 +241,7 @@ async def test_sqli_get_target(client: httpx.AsyncClient, target: dict, headers:
         for payload in SQLI_ERROR_PAYLOADS:
             yield _log(f"[SQLi] '{url}' → '{param}' parametresine \"{payload}\" deneniyor (hata tabanlı test)...")
             try:
-                err_resp = await client.get(url, params={param: payload}, headers=headers, timeout=10.0)
+                err_resp = await _send(client, method, url, param, payload, headers, base_params)
             except Exception:
                 continue
 
@@ -245,8 +270,8 @@ async def test_sqli_get_target(client: httpx.AsyncClient, target: dict, headers:
         if not result["vulnerable"]:
             yield _log(f"[SQLi] '{url}' → '{param}' parametresine mantıksal (boolean) TRUE/FALSE testi uygulanıyor...")
             try:
-                true_resp = await client.get(url, params={param: baseline_value + SQLI_BOOLEAN_TRUE}, headers=headers, timeout=10.0)
-                false_resp = await client.get(url, params={param: baseline_value + SQLI_BOOLEAN_FALSE}, headers=headers, timeout=10.0)
+                true_resp = await _send(client, method, url, param, baseline_value + SQLI_BOOLEAN_TRUE, headers, base_params)
+                false_resp = await _send(client, method, url, param, baseline_value + SQLI_BOOLEAN_FALSE, headers, base_params)
                 true_len = len(true_resp.text)
                 false_len = len(false_resp.text)
                 if true_resp.status_code == 200 and false_resp.status_code == 200:
@@ -268,7 +293,7 @@ async def test_sqli_get_target(client: httpx.AsyncClient, target: dict, headers:
         if inject_signal or result["vulnerable"]:
             yield _log(f"[SQLi] '{url}' → '{param}' parametresi için UNION-based SQLi (çok-bağlamlı) deneniyor...")
             union_hit = None
-            async for item in _union_probe(client, url, param, baseline_value, baseline_status, headers):
+            async for item in _union_probe(client, url, param, baseline_value, baseline_status, headers, method=method, base_params=base_params):
                 if isinstance(item, dict) and "__result__" in item:
                     union_hit = item["__result__"]
                 else:
@@ -435,6 +460,20 @@ async def run_sqli_tests(injection_targets: list, auth_token: str = None):
     get_targets = [t for t in injection_targets
                    if t.get("method") == "GET" and t.get("param_source") == "query"]
 
+    # >>> v3 (kapsam genişletme): Keşfedilen HTML form parametreleri (form_field)
+    # artık SQLi motoruna da besleniyor. Böylece SPA olmayan, klasik GET/POST
+    # form tabanlı uygulamaların (ör. DVWA) SQLi'si de bulunabilir. Mevcut XHR
+    # GET-query ve login-form yönlendirmesi aynen korunur; tespit mantığı değişmez.
+    # Yalnızca gerçek bir HTTP action'ı olan formlar test edilir (React SPA
+    # onSubmit sözde-formları action'sız olduğundan dışarıda kalır -> FP riski az).
+    # text/search/email/textarea alanları test edilir (password/gizli alanlar hariç).
+    form_sqli_targets = [
+        t for t in injection_targets
+        if t.get("param_source") == "form_field"
+        and t.get("action_url")
+        and t.get("field_type") in ("text", "search", "email", "textarea")
+    ]
+
     headers = {}
     if auth_token:
         headers["Authorization"] = f"Bearer {auth_token}"
@@ -442,6 +481,13 @@ async def run_sqli_tests(injection_targets: list, auth_token: str = None):
     results = []
     async with httpx.AsyncClient(follow_redirects=True) as client:
         for target in get_targets:
+            async for item in test_sqli_get_target(client, target, headers=headers):
+                if isinstance(item, dict) and "__result__" in item:
+                    results.append(item["__result__"])
+                else:
+                    yield item
+
+        for target in form_sqli_targets:
             async for item in test_sqli_get_target(client, target, headers=headers):
                 if isinstance(item, dict) and "__result__" in item:
                     results.append(item["__result__"])
