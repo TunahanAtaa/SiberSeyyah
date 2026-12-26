@@ -451,11 +451,31 @@ def _group_login_targets(injection_targets: list) -> dict:
     return groups
 
 
-async def run_sqli_tests(injection_targets: list, auth_token: str = None):
+def _cookies_from_storage_state(storage_state):
     """
-    Async generator. GET query hedeflerine ve login formlarına SQLi testi
-    uygularken log yield eder; en sonda {"type": "sqli_results_internal",
-    "data": [...]} yield eder.
+    >>> v3: Playwright storage_state'inden httpx için {name: value} çerez
+    sözlüğü çıkar. Çerez-tabanlı oturum kullanan klasik uygulamalarda (ör.
+    DVWA: PHPSESSID) form SQLi testlerinin kimlikli sayfalara erişebilmesi
+    için gerekli; aksi halde httpx login sayfasına yönlendirilir ve hiçbir
+    enjeksiyon test edilemez. Yalnız oturum/istek katmanıdır; tespit mantığı
+    (error/boolean/union imzaları) değişmez.
+    """
+    cookies = {}
+    try:
+        for c in (storage_state or {}).get("cookies", []):
+            name = c.get("name")
+            if name:
+                cookies[name] = c.get("value", "")
+    except Exception:
+        pass
+    return cookies
+
+
+async def run_sqli_tests(injection_targets: list, auth_token: str = None, storage_state: dict = None):
+    """
+    Async generator. GET query hedeflerine, login formlarına VE (v3) keşfedilen
+    HTML form alanlarına SQLi testi uygularken log yield eder; en sonda
+    {"type": "sqli_results_internal", "data": [...]} yield eder.
     """
     get_targets = [t for t in injection_targets
                    if t.get("method") == "GET" and t.get("param_source") == "query"]
@@ -478,8 +498,10 @@ async def run_sqli_tests(injection_targets: list, auth_token: str = None):
     if auth_token:
         headers["Authorization"] = f"Bearer {auth_token}"
 
+    session_cookies = _cookies_from_storage_state(storage_state)
+
     results = []
-    async with httpx.AsyncClient(follow_redirects=True) as client:
+    async with httpx.AsyncClient(follow_redirects=True, cookies=session_cookies) as client:
         for target in get_targets:
             async for item in test_sqli_get_target(client, target, headers=headers):
                 if isinstance(item, dict) and "__result__" in item:

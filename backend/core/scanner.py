@@ -1215,7 +1215,7 @@ async def run_scan(url: str, use_tor: bool = False, auth_config: dict = None) ->
             yield _log("dispatcher_started")
             sqli_results = []
             try:
-                async for msg in run_sqli_tests(injection_targets, auth_token=captured_auth_token):
+                async for msg in run_sqli_tests(injection_targets, auth_token=captured_auth_token, storage_state=captured_storage_state):
                     parsed = None
                     try:
                         parsed = json.loads(msg)

@@ -220,7 +220,7 @@ async def test_xss_form_target(browser, target: dict, storage_state: dict = None
                 await locator.evaluate(
                     "(el, n) => { if (el && typeof el.maxLength === 'number' "
                     "&& el.maxLength !== -1 && el.maxLength < n) { "
-                    "el.removeAttribute('maxlength'); try { el.maxLength = -1; } catch(e){} } }",
+                    "el.removeAttribute('maxlength'); } }",
                     len(payload),
                 )
             except Exception:
@@ -230,6 +230,33 @@ async def test_xss_form_target(browser, target: dict, storage_state: dict = None
                 await locator.fill(payload, timeout=4000)
             except Exception:
                 continue
+
+            # >>> v3: Bazı formlar istemci tarafı doğrulamayla (ör. DVWA
+            # guestbook'unun onclick="return validateGuestbookForm(...)") DİĞER
+            # zorunlu alanlar boşsa gönderimi engeller; tek alan dolduran stored
+            # XSS testi bu yüzden hiç kaydetmez/tetiklenmezdi. Hedef DIŞINDAKİ
+            # görünür metin alanlarını zararsız bir değerle doldur ki doğrulama
+            # geçsin ve kayıt/gönderim gerçekleşsin. Yalnız girdi kapsamı; payload
+            # yalnız hedef alandadır, tespit mantığı değişmez.
+            try:
+                await page.evaluate(
+                    "(targetKey) => {"
+                    "  const sel = \"input[type='text'], input[type='email'], input[type='search'], input:not([type]), textarea\";"
+                    "  document.querySelectorAll(sel).forEach(el => {"
+                    "    const key = el.getAttribute('name') || el.getAttribute('id') || '';"
+                    "    if (key && key === targetKey) return;"
+                    "    if (!el.value) {"
+                    "      el.removeAttribute('maxlength');"
+                    "      el.value = 'sbxfill';"
+                    "      el.dispatchEvent(new Event('input', {bubbles:true}));"
+                    "      el.dispatchEvent(new Event('change', {bubbles:true}));"
+                    "    }"
+                    "  });"
+                    "}",
+                    target.get("param_name"),
+                )
+            except Exception:
+                pass
 
             submit_btn = page.locator("button[type='submit'], input[type='submit']").first
             try:
