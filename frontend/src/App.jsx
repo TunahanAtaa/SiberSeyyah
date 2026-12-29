@@ -166,7 +166,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className={`relative w-full antialiased text-sm font-sans ${showLanding ? "min-h-screen" : "h-screen overflow-hidden"}`}>
+    <div className={`relative w-full ${showLanding ? "min-h-screen" : "h-screen overflow-hidden"}`}>
       {/* Landing Screen */}
       {showLanding && (
         <LandingScreen onStart={handleLandingStart} theme={theme} onToggleTheme={toggleTheme} t={t} lang={lang} onToggleLanguage={toggleLanguage} />
@@ -174,7 +174,7 @@ export default function App() {
 
       {/* Dashboard */}
       {showDashboard && (
-        <div className={`fixed inset-0 h-screen w-screen overflow-hidden bg-slate-900 z-10 flex flex-col transition-all duration-[400ms] ease-out ${dashboardReady ? "opacity-100 scale-100" : "opacity-0 scale-105 pointer-events-none"}`}>
+        <div className={`fixed inset-0 h-screen w-screen overflow-hidden bg-bg z-10 flex flex-col transition-all duration-[400ms] ease-out ${dashboardReady ? "opacity-100 scale-100" : "opacity-0 scale-105 pointer-events-none"}`}>
           <Navbar
             targetUrl={targetUrl}
             onUrlChange={handleUrlChange}

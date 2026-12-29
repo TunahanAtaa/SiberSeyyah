@@ -4,63 +4,51 @@
  * 5 adımlı tarama ilerleme çubuğu.
  */
 
-import React from "react";
 import { Check } from "lucide-react";
+import cx from "../../utils/cx";
 
 export default function Stepper({ currentStep, scanStatus, t }) {
   const steps = t("stepper") || [];
   const isCompleted = scanStatus === "completed";
-
-  const totalWidth = isCompleted
-    ? 100
-    : steps.length > 1
-    ? (currentStep / (steps.length - 1)) * 100
-    : 0;
+  const progress = isCompleted ? 100 : steps.length > 1 ? (currentStep / (steps.length - 1)) * 100 : 0;
 
   return (
-    <div className="mx-6 mt-5 shrink-0">
-      <div className="glass-panel p-6 relative">
-        <div className="flex items-center justify-between relative max-w-5xl mx-auto">
-          {/* Arkaplan çizgi */}
-          <div className="absolute left-[5%] right-[5%] top-[14px] h-[3px] bg-slate-700 -z-10 rounded-full" />
-          {/* Aktif ilerleme */}
-          <div
-            className="absolute left-[5%] top-[14px] h-[3px] -z-10 rounded-full stepper-line"
-            style={{ width: `${totalWidth}%` }}
-          />
+    <div className="mx-6 mt-4 shrink-0">
+      <div className="rounded-lg border border-line bg-surface px-12 pb-8 pt-4">
+        <div className="relative mx-auto max-w-5xl">
+          {/* Çizgi, ilk ve son adımın merkezleri arasındadır */}
+          <div className="absolute left-4 right-4 top-[15px] h-0.5 bg-line">
+            <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${progress}%` }} />
+          </div>
 
-          {/* Adımlar */}
-          <div className="w-full flex justify-between">
+          <ol className="relative flex justify-between">
             {steps.map((stepName, index) => {
-              let nodeClass = "w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-xs bg-bginset border-slate-600 text-slate-500 transition-all duration-[250ms] ease-out";
-              let textClass = "absolute -bottom-6 left-1/2 -translate-x-1/2 text-[11px] font-medium whitespace-nowrap text-slate-500 transition-colors duration-[250ms] ease-out";
-              let showCheck = false;
-
-              if (isCompleted || index < currentStep) {
-                nodeClass = "w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-xs bg-[var(--accent)] border-[var(--accent)] text-[#0B1220] transition-all duration-[250ms] ease-out";
-                textClass = "absolute -bottom-6 left-1/2 -translate-x-1/2 text-[11px] font-medium whitespace-nowrap text-[var(--accent-hover)] transition-colors duration-[250ms] ease-out";
-                showCheck = true;
-              } else if (index === currentStep) {
-                nodeClass = "w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-xs bg-bginset border-[var(--accent)] text-[var(--accent)] transition-all duration-[250ms] ease-out";
-                textClass = "absolute -bottom-6 left-1/2 -translate-x-1/2 text-[11px] font-medium whitespace-nowrap text-[var(--accent)] transition-colors duration-[250ms] ease-out";
-              }
-
+              const done = isCompleted || index < currentStep;
+              const active = !done && index === currentStep;
               return (
-                <div className="relative flex flex-col items-center z-10" key={index}>
-                  <div className={nodeClass}>
-                    {showCheck ? (
-                      <Check size={14} className="text-[#0B1220]" strokeWidth={3} />
-                    ) : (
-                      <span>{index + 1}</span>
+                <li key={index} aria-current={active ? "step" : undefined} className="relative">
+                  <span
+                    className={cx(
+                      "flex h-8 w-8 items-center justify-center rounded-full border-2 font-mono text-xs font-bold transition-colors",
+                      done && "border-accent bg-accent text-on-accent",
+                      active && "border-accent-text bg-inset text-accent-text",
+                      !done && !active && "border-control bg-inset text-muted"
                     )}
-                  </div>
-                  <span className={textClass}>
-                    <span key={stepName} className="fade-in inline-block">{stepName}</span>
+                  >
+                    {done ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : index + 1}
                   </span>
-                </div>
+                  <span
+                    className={cx(
+                      "absolute left-1/2 top-9 -translate-x-1/2 whitespace-nowrap text-xs font-medium",
+                      active ? "text-accent-text" : done ? "text-fg" : "text-muted"
+                    )}
+                  >
+                    {stepName}
+                  </span>
+                </li>
               );
             })}
-          </div>
+          </ol>
         </div>
       </div>
     </div>

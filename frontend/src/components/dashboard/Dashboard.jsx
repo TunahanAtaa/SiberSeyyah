@@ -4,16 +4,15 @@
  * Ana dashboard container: Stepper + 4-panel grid.
  */
 
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect } from "react";
 import Stepper from "./Stepper";
 import TerminalPanel from "./TerminalPanel";
 import PreviewPanel from "./PreviewPanel";
 import AttackSurface from "./AttackSurface";
 import MetricsPanel from "./MetricsPanel";
-import Toast, { ToastContent } from "./Toast";
 import ErrorBoundary from "../ErrorBoundary";
-import { X } from "lucide-react";
+import Button from "../ui/Button";
+import Toast, { ToastStack } from "../ui/Toast";
 
 export default function Dashboard({
   // Scan state
@@ -46,6 +45,8 @@ export default function Dashboard({
   }, [isScanning, scanStatus]);
 
   const isAborted = scanStatus === "failed" || scanStatus === "disconnected";
+  const toastKey = isAborted ? (scanStatus === "failed" ? "scanFailed" : "scanDisconnected") : "scanCompleted";
+  const showAuthBlocked = authBlocked?.length > 0 && scanStatus === "completed" && !authBlockedDismissed;
 
   return (
     <>
@@ -53,7 +54,7 @@ export default function Dashboard({
       <Stepper currentStep={currentStep} scanStatus={scanStatus} t={t} />
 
       {/* 4-Panel Grid */}
-      <div className="flex-1 mx-6 mt-5 mb-6 grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-5 min-h-0 relative z-10">
+      <div className="flex-1 mx-6 mt-4 mb-6 grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-4 min-h-0 relative z-10">
         {/* Panel 1: Terminal (Sol Üst) */}
         <ErrorBoundary variant="panel">
           <TerminalPanel logs={logs} t={t} format={format} />
@@ -81,85 +82,40 @@ export default function Dashboard({
         </ErrorBoundary>
       </div>
 
-      {/* Toast & Notifications Stack (Sağ Alt) */}
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3 pointer-events-none">
-        <AnimatePresence mode="popLayout">
-          {/* Üstteki Bildirim: Yetkilendirme / Giriş Bilgileri */}
-          {authBlocked && authBlocked.length > 0 && scanStatus === "completed" && !authBlockedDismissed && (
-            <motion.div
-              layout
-              key="auth-blocked-notice"
-              initial={{ opacity: 0, x: 80, y: 25, scale: 0.95 }}
-              animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 80, y: 25, scale: 0.95 }}
-              transition={{
-                type: "spring",
-                damping: 24,
-                stiffness: 280,
-                mass: 0.75,
-                layout: { type: "spring", damping: 24, stiffness: 280, mass: 0.75 },
-              }}
-              className="pointer-events-auto w-96 max-w-sm glass-panel p-4 flex flex-col gap-3 border border-amber-500/30 shadow-2xl rounded-xl"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <h4 className="text-sm font-semibold text-amber-400">{t("authBlockedTitle")}</h4>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setAuthBlockedDismissed(true);
-                  }}
-                  className="text-slate-400 hover:text-slate-200 transition-colors p-1 -mr-1 -mt-1 rounded-lg hover:bg-slate-800/60 active:scale-95"
-                  aria-label="Kapat"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                {format("authBlockedBody", { n: authBlocked.length })}
-              </p>
-              <div className="flex justify-end mt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthBlockedDismissed(true);
-                    onOpenAuth();
-                  }}
-                  className="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-medium rounded-lg transition-colors active:scale-95"
-                >
-                  {t("addLogin")}
-                </button>
-              </div>
-            </motion.div>
-          )}
-
-          {/* Alttaki Bildirim: Tarama Tamamlandı */}
-          {toastVisible && (
-            <motion.div
-              layout
-              key="scan-completed-toast"
-              initial={{ opacity: 0, x: 80, y: 25, scale: 0.95 }}
-              animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 80, y: 25, scale: 0.95 }}
-              transition={{
-                type: "spring",
-                damping: 24,
-                stiffness: 280,
-                mass: 0.75,
-                layout: { type: "spring", damping: 24, stiffness: 280, mass: 0.75 },
-              }}
-              className="pointer-events-auto glass-panel p-4 flex items-start gap-4 w-96 shadow-2xl border border-slate-700/60 rounded-xl"
-            >
-              <ToastContent
-                title={t(!isAborted ? "scanCompletedTitle" : scanStatus === "failed" ? "scanFailedTitle" : "scanDisconnectedTitle")}
-                body={t(!isAborted ? "scanCompletedBody" : scanStatus === "failed" ? "scanFailedBody" : "scanDisconnectedBody")}
-                isError={isAborted}
-                onClose={onToastClose}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+      {/* Bildirimler (sağ alt) */}
+      <ToastStack>
+        {showAuthBlocked && (
+          <Toast
+            key="auth-blocked-notice"
+            tone="notice"
+            title={t("authBlockedTitle")}
+            body={format("authBlockedBody", { n: authBlocked.length })}
+            closeLabel={t("close")}
+            onClose={() => setAuthBlockedDismissed(true)}
+            action={
+              <Button
+                size="sm"
+                onClick={() => {
+                  setAuthBlockedDismissed(true);
+                  onOpenAuth();
+                }}
+              >
+                {t("addLogin")}
+              </Button>
+            }
+          />
+        )}
+        {toastVisible && (
+          <Toast
+            key="scan-completed-toast"
+            tone={isAborted ? "danger" : "success"}
+            title={t(`${toastKey}Title`)}
+            body={t(`${toastKey}Body`)}
+            closeLabel={t("close")}
+            onClose={onToastClose}
+          />
+        )}
+      </ToastStack>
     </>
   );
 }

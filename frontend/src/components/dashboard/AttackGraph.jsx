@@ -4,10 +4,12 @@
  * Force-directed saldırı grafiği canvas bileşeni.
  */
 
-import React, { useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
+import { Network } from "lucide-react";
+import EmptyState from "../ui/EmptyState";
 import { createGraphEngine } from "../../utils/graphEngine";
 
-export default function AttackGraph({ endpoints, rootUrl, visible }) {
+export default function AttackGraph({ endpoints, rootUrl, visible, t }) {
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const processedCountRef = useRef(0);
@@ -116,25 +118,11 @@ export default function AttackGraph({ endpoints, rootUrl, visible }) {
   }, []);
 
   return (
-    <div className="attack-graph-container">
-      <canvas ref={canvasRef} className="attack-graph-canvas" />
+    <div className="grid-backdrop relative h-full w-full overflow-hidden">
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
       {endpoints.length === 0 && (
-        <div className="graph-empty-hint">
-          <svg
-            width="40"
-            height="40"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="var(--accent)"
-            strokeWidth="1.2"
-          >
-            <circle cx="12" cy="5" r="2" />
-            <circle cx="5" cy="19" r="2" />
-            <circle cx="19" cy="19" r="2" />
-            <line x1="12" y1="7" x2="5" y2="17" />
-            <line x1="12" y1="7" x2="19" y2="17" />
-          </svg>
-          <span>Tarama başlatıldığında harita oluşur</span>
+        <div className="pointer-events-none absolute inset-0">
+          <EmptyState icon={Network}>{t("graphEmptyHint")}</EmptyState>
         </div>
       )}
     </div>

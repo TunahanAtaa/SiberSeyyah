@@ -1,4 +1,5 @@
-import plugin from 'tailwindcss/plugin';
+// Renk değerleri src/index.css içindedir; burada yalnızca adlandırılır.
+const token = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
 
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -7,60 +8,73 @@ export default {
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
-    extend: {
-      fontFamily: {
-        sans: ['Inter', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace']
+    // extend DEĞİL: varsayılan palet/ölçek bilinçli olarak kapalı.
+    colors: {
+      transparent: "transparent",
+      current: "currentColor",
+      white: "#FFFFFF",
+      bg: token("bg"),
+      surface: token("surface"),
+      inset: token("inset"),
+      fg: token("text"),
+      secondary: token("secondary"),
+      muted: token("muted"),
+      line: token("border"),
+      control: token("border-control"),
+      accent: {
+        DEFAULT: token("accent"),
+        hover: token("accent-hover"),
+        text: token("accent-text"),
       },
-      colors: {
-        slate: {
-          50: 'var(--slate-50)',
-          100: 'var(--slate-100)',
-          200: 'var(--slate-200)',
-          300: 'var(--slate-300)',
-          400: 'var(--slate-400)',
-          500: 'var(--slate-500)',
-          600: 'var(--slate-600)',
-          700: 'var(--slate-700)',
-          800: 'var(--slate-800)',
-          900: 'var(--slate-900)',
-          950: 'var(--slate-950)',
-        },
-        // Primary accent
-        accent: {
-          DEFAULT: '#F59E0B', // Amber
-          hover: '#D97706',
-          pressed: '#B45309',
-          muted: 'rgba(245, 158, 11, 0.12)',
-        },
-        // Semantic
-        success: '#10B981',
-        warning: '#F59E0B',
-        critical: '#EF4444',
-        info: '#38BDF8',
-        bginset: 'var(--bg-inset)',
-        // Keep backward compat for indigo references that may remain
-        indigo: {
-          400: '#FBBF24',
-          500: '#F59E0B',
-          600: '#D97706',
-          700: '#B45309',
-        },
+      "on-accent": token("on-accent"),
+      success: token("success"),
+      critical: {
+        DEFAULT: token("critical"),
+        fill: token("critical-fill"),
+      },
+      high: token("high"),
+      medium: token("medium"),
+      low: token("low"),
+      info: token("info"),
+    },
+    // 12 / 14 / 16 / 20 / 28, tanıtım başlığı 48
+    fontSize: {
+      xs: ["12px", "16px"],
+      sm: ["14px", "20px"],
+      base: ["16px", "24px"],
+      lg: ["20px", "28px"],
+      xl: ["28px", "36px"],
+      "2xl": ["48px", "56px"],
+    },
+    // 4 rozet, 8 kontrol, 12 panel, tam: anahtar/nokta
+    borderRadius: {
+      none: "0",
+      sm: "4px",
+      md: "8px",
+      lg: "12px",
+      full: "9999px",
+    },
+    extend: {
+      // Inter: arayüz. JetBrains Mono: yalnız URL, parametre, kanıt, log, sayı.
+      fontFamily: {
+        sans: ["Inter", "sans-serif"],
+        mono: ["JetBrains Mono", "monospace"],
       },
       animation: {
-        'scan-line': 'scan 2.5s linear infinite',
+        "scan-line": "scan 2.5s linear infinite",
+        "fade-in": "fade-in 150ms ease-out",
       },
       keyframes: {
         scan: {
-          '0%': { top: '-5%' },
-          '100%': { top: '105%' }
-        }
-      }
-    }
+          "0%": { top: "-5%" },
+          "100%": { top: "105%" },
+        },
+        "fade-in": {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
+      },
+    },
   },
-  plugins: [
-    plugin(function({ addVariant }) {
-      addVariant('light-theme', '.light-theme &');
-    })
-  ],
-}
+  plugins: [],
+};

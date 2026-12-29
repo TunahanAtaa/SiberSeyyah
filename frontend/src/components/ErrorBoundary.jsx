@@ -7,6 +7,7 @@
  */
 
 import { Component } from "react";
+import Button from "./ui/Button";
 import { getT } from "../i18n/translations";
 
 function currentLang() {
@@ -42,22 +43,18 @@ export default class ErrorBoundary extends Component {
       <div
         role="alert"
         className={`flex flex-col items-center justify-center gap-3 p-6 text-center ${
-          isPanel ? "glass-panel overflow-hidden" : "min-h-screen bg-slate-900"
+          isPanel ? "overflow-hidden rounded-lg border border-line bg-surface" : "min-h-screen bg-bg"
         }`}
       >
         <h2 className="text-sm font-semibold text-critical">
           {t(isPanel ? "panelErrorTitle" : "appErrorTitle")}
         </h2>
-        <p className="text-xs text-slate-400">
+        <p className="text-sm text-secondary">
           {t(isPanel ? "panelErrorBody" : "appErrorBody")}
         </p>
-        <button
-          type="button"
-          onClick={this.handleAction}
-          className="px-3 py-1.5 bg-icon-btn text-slate-200 text-xs font-medium rounded-lg"
-        >
+        <Button size="sm" onClick={this.handleAction}>
           {t(isPanel ? "panelErrorAction" : "appErrorAction")}
-        </button>
+        </Button>
       </div>
     );
   }

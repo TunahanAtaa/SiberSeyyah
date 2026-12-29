@@ -2,645 +2,172 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * TASARIM DEĞİŞKENLERİ — renklerin tek kaynağı.
+ * Değerler "R G B" biçimindedir; Tailwind'de bg-surface, text-muted/50 gibi
+ * (tailwind.config.js), düz CSS'te rgb(var(--c-…)) ile kullanılır.
+ *
+ * Kural: kehribar (accent) = eylem/etkinlik, kırmızı ailesi = bulgu/hata.
+ */
 :root {
-    /* ── Enterprise Color System ── */
-    --slate-50: #E5EEF9;    /* Ana yazı */
-    --slate-100: #B6D4F5;
-    --slate-200: #8FA3BF;   /* İkincil yazı */
-    --slate-300: #8FA3BF;
-    --slate-400: #8FA3BF;
-    --slate-500: #64748B;   /* Pasif yazı */
-    --slate-600: #475569;
-    --slate-700: #2A364C;   /* Border */
-    --slate-800: #111726;   /* Kart arka planı */
-    --slate-900: #090D16;   /* Ana arka plan */
-    --slate-950: #080E1A;
-    --bg-inset: #161F34;    /* İkincil yüzey */
+  color-scheme: dark;
 
-    /* Transitions */
-    --transition-fast: 150ms ease;
-    --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* Yüzeyler */
+  --c-bg: 9 13 22;              /* #090D16 */
+  --c-surface: 17 23 38;        /* #111726 */
+  --c-inset: 22 31 52;          /* #161F34 */
 
-    /* Panel styling — mat, kurumsal */
-    --panel-border: rgba(255, 255, 255, 0.07);
-    --panel-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+  /* Metin */
+  --c-text: 229 238 249;        /* #E5EEF9 */
+  --c-secondary: 163 179 203;   /* #A3B3CB */
+  --c-muted: 132 148 173;       /* #8494AD */
 
-    /* Icon buttons */
-    --icon-btn-bg: rgba(255, 255, 255, 0.04);
-    --icon-btn-hover: rgba(255, 255, 255, 0.08);
+  /* Kenarlık: border = süs, control = etkileşimli öğe (≥ 3:1) */
+  --c-border: 42 54 76;         /* #2A364C */
+  --c-border-control: 100 116 139; /* #64748B */
 
-    /* Glow — kapalı */
-    --glow-opacity: 0;
+  /* Vurgu: accent = dolgu, accent-text = yazı/ikon/odak halkası */
+  --c-accent: 245 158 11;       /* #F59E0B */
+  --c-accent-hover: 251 191 36; /* #FBBF24 */
+  --c-accent-text: 245 158 11;  /* #F59E0B */
+  --c-on-accent: 9 13 22;       /* #090D16 */
 
-    /* Accent */
-    --accent: #F59E0B;
-    --accent-hover: #D97706;
-    --accent-pressed: #B45309;
+  --c-success: 52 211 153;      /* #34D399 */
+
+  /* Severity (kritik: dolu zemin + ayrı yazı tonu) */
+  --c-critical-fill: 220 38 38; /* #DC2626 */
+  --c-critical: 255 107 107;    /* #FF6B6B */
+  --c-high: 255 138 122;        /* #FF8A7A */
+  --c-medium: 232 180 168;      /* #E8B4A8 */
+  --c-low: 143 180 217;         /* #8FB4D9 */
+  --c-info: 163 179 203;        /* #A3B3CB */
 }
 
 :root.light-theme {
-    --slate-50: #0F172A;     /* Primary Text */
-    --slate-100: #1E293B;
-    --slate-200: #334155;    /* Secondary Text */
-    --slate-300: #475569;
-    --slate-400: #64748B;    /* Muted Text / Placeholder */
-    --slate-500: #94A3B8;
-    --slate-600: #CBD5E1;
-    --slate-700: #E2E8F0;    /* Borders */
-    --slate-800: #FFFFFF;    /* Primary Card */
-    --slate-900: #F8FAFC;    /* Body Background */
-    --slate-950: #F1F5F9;    /* Secondary Surface / Terminal Bg */
-    --bg-inset: #F1F5F9;
+  color-scheme: light;
 
-    --panel-border: #E2E8F0;
-    --panel-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-    --icon-btn-bg: #F1F5F9;
-    --icon-btn-hover: #E2E8F0;
-    --glow-opacity: 0;
+  --c-bg: 248 250 252;          /* #F8FAFC */
+  --c-surface: 255 255 255;     /* #FFFFFF */
+  --c-inset: 241 245 249;       /* #F1F5F9 */
 
-    --accent: #EA580C;       /* Orange-600 for contrast on light theme */
-    --accent-hover: #C2410C;
-    --accent-pressed: #9A3412;
-}
+  --c-text: 15 23 42;           /* #0F172A */
+  --c-secondary: 71 85 105;     /* #475569 */
+  --c-muted: 91 107 130;        /* #5B6B82 */
 
-.light-theme .preview-container {
-    background: #EEF2F7 !important;
+  --c-border: 226 232 240;      /* #E2E8F0 */
+  --c-border-control: 124 139 161; /* #7C8BA1 */
+
+  --c-accent-hover: 217 119 6;  /* #D97706 */
+  --c-accent-text: 180 83 9;    /* #B45309 — kehribar yazı beyazda okunmadığı için koyu ton */
+
+  --c-success: 4 120 87;        /* #047857 */
+
+  --c-critical: 185 28 28;      /* #B91C1C */
+  --c-high: 190 58 43;          /* #BE3A2B */
+  --c-medium: 138 75 60;        /* #8A4B3C */
+  --c-low: 47 99 153;           /* #2F6399 */
+  --c-info: 71 85 105;          /* #475569 */
 }
 
 @layer base {
-    body {
-        @apply bg-slate-900 text-slate-50;
-    }
-}
+  body {
+    @apply bg-bg text-fg font-sans text-sm antialiased;
+  }
 
-/* Stop animations from transition interference */
-.radar-spin,
-.radar-ping,
-.animate-scan-line,
-#scanner-line,
-#stepper-progress {
-    transition: none !important;
-}
+  /* Klavye odağı: her odaklanabilir öğede 2px halka */
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-accent-text));
+    outline-offset: 2px;
+  }
 
-.stepper-line {
-    transition: width 0.3s ease-in-out !important;
-}
+  ::selection {
+    background: rgb(var(--c-accent) / 0.25);
+  }
 
-/* ── Glass Panel — Mat kurumsal yüzey ── */
-.glass-panel {
-    background: var(--slate-800);
-    border: 1px solid var(--panel-border);
-    border-radius: 0.75rem;
-    box-shadow: var(--panel-shadow);
-}
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
 
-.glass-header {
-    background: var(--slate-800);
-    border-bottom: 1px solid var(--panel-border);
-    border-top-left-radius: 0.75rem;
-    border-top-right-radius: 0.75rem;
-}
-
-/* ── Scrollbar ── */
-::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
-
-::-webkit-scrollbar-track {
+  ::-webkit-scrollbar-track {
     background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--c-border-control) / 0.6);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--c-border-control));
+  }
 }
 
-::-webkit-scrollbar-thumb {
-    background: var(--slate-600);
-    border-radius: 3px;
-}
+@layer components {
+  /* Metin girişi */
+  .field {
+    @apply w-full rounded-md border border-control bg-inset px-3 text-sm text-fg transition-colors;
+  }
 
-::-webkit-scrollbar-thumb:hover {
-    background: var(--slate-500);
-}
+  .field::placeholder {
+    color: rgb(var(--c-muted));
+  }
 
-/* ── Stepper — Cyan, glow yok ── */
-.stepper-line {
-    background: var(--accent);
-}
+  .field:focus-visible {
+    outline-offset: 0;
+  }
 
-.stepper-node {
-    transition: all 0.3s ease;
-}
+  .field:disabled {
+    @apply cursor-not-allowed opacity-60;
+  }
 
-/* ── Toast (handled via Framer Motion) ── */
-
-/* ── Scanner Beam ── */
-.scanner-beam {
-    background: linear-gradient(to bottom, rgba(0, 194, 255, 0), rgba(0, 194, 255, 0.3));
-    border-bottom: 2px solid var(--accent);
-    will-change: top;
-}
-
-/* ── Smooth Dropdowns ── */
-.smooth-dropdown {
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(-10px);
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.smooth-dropdown.open {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translateY(0);
-}
-
-/* ── Global Transitions ── */
-body,
-body *,
-.glass-panel,
-.glass-header,
-input,
-header,
-.bg-bginset,
-p,
-h1,
-h2,
-h3,
-span,
-div,
-button {
-    transition-property: background-color, color, border-color, fill, stroke, box-shadow, opacity, transform;
-    transition-duration: var(--transition-fast);
-    transition-timing-function: ease;
-}
-
-@layer utilities {
-    .hover-lift {
-        transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), fill var(--transition-fast), stroke var(--transition-fast), opacity var(--transition-fast) !important;
-    }
-
-    .hover-lift:hover {
-        transform: translateY(-1px);
-    }
-
-    .active-press {
-        transition: transform 80ms ease !important;
-    }
-
-    .active-press:active {
-        transform: scale(0.98) !important;
-    }
-
-    .bg-icon-btn {
-        background-color: var(--icon-btn-bg);
-        transition: background-color var(--transition-fast);
-    }
-    .bg-icon-btn:hover, .group:hover .group-hover\:bg-icon-btn-hover {
-        background-color: var(--icon-btn-hover);
-    }
-
-    .bg-panel-inset {
-        background-color: var(--icon-btn-bg);
-    }
-}
-
-.fade-in {
-    animation: fadeIn 150ms ease-out forwards;
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(2px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.theme-toggle-icon {
-    animation: themeChange 200ms ease-out forwards;
-}
-
-@keyframes themeChange {
-    from {
-        opacity: 0;
-        transform: rotate(-90deg) scale(0.5);
-    }
-
-    to {
-        opacity: 1;
-        transform: rotate(0) scale(1);
-    }
-}
-
-/* ── Navbar Micro-interactions ── */
-.nav-icon-wrapper {
-    border-radius: 8px;
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-    transform-origin: center;
-    will-change: transform, background-color;
-}
-
-.nav-icon-wrapper:hover {
-    background-color: rgba(148, 163, 184, 0.08);
-}
-
-.nav-icon-wrapper:active {
-    transform: scale(0.92);
-    transition-duration: 0.05s;
-}
-
-.theme-spin-anim {
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-    transform-origin: center;
-    will-change: transform;
-}
-
-.nav-icon-wrapper:hover .theme-spin-anim {
-    transform: rotate(15deg) scale(1.05);
-}
-
-.lang-spring-anim {
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-    transform-origin: center;
-    will-change: transform;
-}
-
-.nav-icon-wrapper:hover .lang-spring-anim {
-    transform: translateY(-2px) scale(1.05);
-}
-
-@keyframes shimmer {
-    100% {
-        transform: translateX(300%) skewX(-12deg);
-    }
-}
-
-/* ── Attack Surface Panel: Tab Toggle ── */
-.as-tab-btn {
-    padding: 2px 10px;
-    border-radius: 6px;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    cursor: pointer;
-    border: 1px solid transparent;
-    color: var(--slate-500);
-    background: var(--icon-btn-bg);
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.as-tab-btn.active {
-    color: #0B1220;
-    background: var(--accent);
-    border-color: transparent;
-}
-
-.as-tab-btn:not(.active):hover {
-    color: var(--slate-200);
-    background: var(--icon-btn-hover);
-}
-
-/* ── Attack Graph Container ── */
-.attack-graph-container {
-    width: 100%;
-    height: 100%;
-    position: relative;
-    overflow: hidden;
-    background-color: var(--bg-inset);
+  /* Boş önizleme ve harita zemini */
+  .grid-backdrop {
     background-image:
-        linear-gradient(rgba(0, 194, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 194, 255, 0.03) 1px, transparent 1px);
-    background-size: 28px 28px;
-}
+      linear-gradient(rgb(var(--c-border) / 0.4) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--c-border) / 0.4) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
 
-.attack-graph-canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-}
+  /* Tarama sürerken önizlemenin üstünden geçen ışık */
+  .scanner-beam {
+    background: linear-gradient(to bottom, rgb(var(--c-accent) / 0), rgb(var(--c-accent) / 0.25));
+    border-bottom: 2px solid rgb(var(--c-accent));
+    will-change: top;
+  }
 
-.graph-empty-hint {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    pointer-events: none;
-}
-
-.graph-empty-hint svg {
-    opacity: 0.15;
-}
-
-.graph-empty-hint span {
-    font-size: 10px;
-    font-family: 'JetBrains Mono', monospace;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--slate-500);
-    opacity: 0.45;
-}
-
-/* ── Panel Expand / Full-screen ── */
-.panel-expanded {
+  /* Tam ekran panel */
+  .panel-expanded {
     position: absolute !important;
     inset: 24px !important;
-    z-index: 9999 !important;
-    margin: 0 !important;
-    border-radius: 0.75rem;
+    z-index: 40 !important;
+  }
+
+  /* Native <dialog>: ortada pencere veya sağdan çekmece */
+  .dialog {
+    @apply m-auto w-full max-w-lg rounded-lg border border-line bg-surface p-0 text-fg;
+  }
+
+  .dialog-drawer {
+    @apply mr-0 h-dvh max-h-none max-w-md rounded-none border-y-0 border-r-0;
+  }
+
+  .dialog::backdrop {
+    background: rgb(4 7 13 / 0.6);
+  }
 }
-
-/* ── Replay Attack Editor ── */
-.repeater-editor {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    background: var(--bg-inset);
-}
-
-.repeater-section-label {
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--slate-500);
-    padding: 8px 12px 4px;
-    border-bottom: 1px solid var(--slate-700);
-}
-
-.repeater-textarea {
-    flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    resize: none;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-    color: var(--slate-100);
-    padding: 10px 12px;
-    line-height: 1.65;
-    caret-color: var(--accent);
-}
-
-.repeater-textarea::placeholder {
-    color: var(--slate-600);
-}
-
-.repeater-send-bar {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 8px 12px;
-    border-top: 1px solid var(--slate-700);
-    background: var(--slate-800);
-}
-
-.repeater-send-btn {
-    padding: 5px 16px;
-    background: rgba(0, 194, 255, 0.12);
-    border: 1px solid rgba(0, 194, 255, 0.3);
-    border-radius: 6px;
-    color: var(--accent);
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.repeater-send-btn:hover {
-    background: rgba(0, 194, 255, 0.2);
-}
-
-.repeater-clear-btn {
-    padding: 5px 12px;
-    background: transparent;
-    border: 1px solid var(--slate-700);
-    border-radius: 6px;
-    color: var(--slate-400);
-    font-size: 11px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.repeater-clear-btn:hover {
-    border-color: var(--slate-500);
-    color: var(--slate-200);
-}
-
-/* ── HTTP Method Badges ── */
-@layer components {
-    .badge-post {
-        background-color: rgba(16, 185, 129, 0.12);
-        color: #34D399;
-        border-color: transparent;
-    }
-
-    .badge-get {
-        background-color: rgba(56, 189, 248, 0.12);
-        color: #38BDF8;
-        border-color: transparent;
-    }
-
-    .badge-put {
-        background-color: rgba(245, 158, 11, 0.12);
-        color: #FBBF24;
-        border-color: transparent;
-    }
-
-    .badge-ws {
-        background-color: rgba(168, 85, 247, 0.12);
-        color: #C084FC;
-        border-color: transparent;
-    }
-
-    .badge-default {
-        background-color: rgba(100, 116, 139, 0.12);
-        color: #8FA3BF;
-        border-color: transparent;
-    }
-
-    /* ── Light Theme Badges (No background, colored text) ── */
-    .light-theme .badge-post {
-        background-color: transparent;
-        color: #16A34A;
-        border: 1px solid #16A34A;
-    }
-    .light-theme .badge-get {
-        background-color: transparent;
-        color: #64748B;
-        border: 1px solid #64748B;
-    }
-    .light-theme .badge-put {
-        background-color: transparent;
-        color: #2563EB;
-        border: 1px solid #2563EB;
-    }
-    .light-theme .badge-ws {
-        background-color: transparent;
-        color: #CA8A04;
-        border: 1px solid #CA8A04;
-    }
-    .light-theme .badge-default {
-        background-color: transparent;
-        color: #DC2626;
-        border: 1px solid #DC2626;
-    }
-}
-
-/* ── Terminal Log Colors — Anlamsal ── */
-.log-system {
-    color: var(--accent);
-    font-weight: 500;
-}
-
-.log-recon {
-    color: #F59E0B;
-}
-
-.log-test {
-    color: #10B981;
-}
-
-.log-validate {
-    color: #2dd4bf;
-}
-
-.log-info {
-    color: #8FA3BF;
-}
-
-.log-network {
-    color: #38BDF8;
-}
-
-.log-error {
-    color: #EF4444;
-    font-weight: 600;
-}
-
-.log-default {
-    color: #E5EEF9;
-}
-
-/* ── Hero Logo Animations ── */
-.circuit-dot {
-    animation: dotPulse 2s ease-in-out infinite;
-}
-
-.delay-100 {
-    animation-delay: 0.2s;
-}
-
-.delay-200 {
-    animation-delay: 0.4s;
-}
-
-.delay-300 {
-    animation-delay: 0.6s;
-}
-
-.delay-400 {
-    animation-delay: 0.8s;
-}
-
-.delay-500 {
-    animation-delay: 1.0s;
-}
-
-.delay-600 {
-    animation-delay: 1.2s;
-}
-
-@keyframes dotPulse {
-
-    0%,
-    100% {
-        opacity: 0.3;
-        transform: scale(0.8);
-        transform-origin: center;
-    }
-
-    50% {
-        opacity: 1;
-        transform: scale(1.3);
-        transform-origin: center;
-    }
-}
-
-.compass-needle {
-    animation: needleSpin 10s linear infinite;
-}
-
-@keyframes needleSpin {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-.center-ring {
-    animation: ringPulse 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-@keyframes ringPulse {
-
-    0%,
-    100% {
-        transform: scale(1);
-        opacity: 0.8;
-    }
-
-    50% {
-        transform: scale(1.15);
-        opacity: 1;
-    }
-}
-
-/* ── Browser Preview Empty State ── */
-.preview-empty-grid {
-    background-image:
-        linear-gradient(rgba(42, 54, 76, 0.3) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(42, 54, 76, 0.3) 1px, transparent 1px);
-    background-size: 40px 40px;
-}
-
-/* ── Terminal Dark Background ── */
-.terminal-body {
-    background-color: #0A0F1C;
-}
-
-.light-theme .terminal-body {
-    background-color: #F8FAFC; /* Light gray background for terminal */
-    border: 1px solid var(--slate-700);
-}
-
-/* Light Theme overrides for terminal log colors */
-.light-theme .log-recon { color: #D97706; }      /* Amber 600 */
-.light-theme .log-test { color: #9333EA; }       /* Purple 600 */
-.light-theme .log-validate { color: #059669; }   /* Emerald 600 */
-.light-theme .log-info,
-.light-theme .log-default { color: #475569; }    /* Slate 600 */
-.light-theme .log-network { color: #7C3AED; }    /* Violet 600 */
-.light-theme .log-error { color: #DC2626; }      /* Red 600 */
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 
-    .compass-needle,
-    .circuit-dot {
-        animation: none;
-    }
-
-    .center-ring {
-        animation: ringPulse 6s ease-in-out infinite;
-    }
+  .scanner-beam {
+    display: none;
+  }
 }

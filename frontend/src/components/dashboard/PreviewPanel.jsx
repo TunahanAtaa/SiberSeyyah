@@ -4,36 +4,30 @@
  * Tarayıcı önizleme + Repeater paneli.
  */
 
-import React, { useState } from "react";
-import { Layout, Repeat2, ImageIcon, Play } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ImageIcon, Layout, Play, Repeat2 } from "lucide-react";
+import { StatusBadge } from "../ui/Badge";
+import Button from "../ui/Button";
+import EmptyState from "../ui/EmptyState";
+import Panel from "../ui/Panel";
+
+function getStatus(isScanning, scanStatus, t) {
+  if (isScanning) return { tone: "active", text: t("btnActive") };
+  if (scanStatus === "completed") return { tone: "success", text: t("btnCompleted") };
+  if (scanStatus === "stopped") return { tone: "neutral", text: t("scanStopped").toUpperCase() };
+  if (scanStatus === "failed" || scanStatus === "disconnected") return { tone: "danger", text: t(scanStatus) };
+  return { tone: "neutral", text: t("previewPassive") };
+}
 
 export default function PreviewPanel({ screenshotSrc, isScanning, scanStatus, t }) {
   const [showRepeater, setShowRepeater] = useState(false);
-  const [repeaterEndpoint, setRepeaterEndpoint] = useState(null);
   const [repeaterText, setRepeaterText] = useState("");
 
-  // Preview durumu
-  const isAborted = scanStatus === "failed" || scanStatus === "disconnected";
-  let statusText = t("previewPassive");
-
-  if (isScanning) {
-    statusText = t("btnActive");
-  } else if (scanStatus === "completed") {
-    statusText = t("btnCompleted");
-  } else if (scanStatus === "stopped") {
-    statusText = t("scanStopped").toUpperCase();
-  } else if (isAborted) {
-    statusText = t(scanStatus);
-  }
-
-  // Panel başlığı
-  const panelTitle = showRepeater ? "REPLAY ATTACK (REPEATER)" : t("browserPreview");
-  const PanelIcon = showRepeater ? Repeat2 : Layout;
+  const status = getStatus(isScanning, scanStatus, t);
 
   // Repeater'ı aktifle
   function activateRepeater(ep) {
     setShowRepeater(true);
-    setRepeaterEndpoint(ep);
     try {
       const host = new URL(ep.url).host;
       setRepeaterText(
@@ -45,76 +39,52 @@ export default function PreviewPanel({ screenshotSrc, isScanning, scanStatus, t 
   }
 
   // Repeater ref'ini expose et
-  React.useEffect(() => {
+  useEffect(() => {
     window.__activateRepeater = activateRepeater;
     return () => { delete window.__activateRepeater; };
   });
 
   return (
-    <div className="glass-panel flex flex-col overflow-hidden relative">
-      <div className="glass-header px-5 py-3.5 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2.5">
-          <PanelIcon size={16} className="text-slate-400" />
-          <h2 className="text-xs font-semibold text-slate-300 uppercase tracking-wide">
-            <span key={panelTitle} className="fade-in inline-block">{panelTitle}</span>
-          </h2>
-        </div>
-        
-        {/* Status Badge in Header */}
-        {!showRepeater && (
-          <div className={`flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[11px] font-medium tracking-wide ${isScanning ? "bg-amber-500/10 text-amber-500" : scanStatus === "completed" ? "bg-emerald-500/10 text-emerald-500" : isAborted ? "bg-red-500/10 text-red-500" : "bg-slate-500/10 text-slate-400"}`}>
-            <div className={`w-1.5 h-1.5 rounded-full ${isScanning ? "bg-amber-500 animate-pulse" : scanStatus === "completed" ? "bg-emerald-500" : isAborted ? "bg-red-500" : "bg-slate-400"}`} />
-            <span key={statusText} className="fade-in">{statusText}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Full-bleed Image Container */}
-      <div className="flex-1 relative bg-bginset overflow-hidden shadow-inner flex flex-col preview-container">
-
+    <Panel
+      icon={showRepeater ? Repeat2 : Layout}
+      title={showRepeater ? "REPLAY ATTACK (REPEATER)" : t("browserPreview")}
+      actions={!showRepeater && <StatusBadge tone={status.tone}>{status.text}</StatusBadge>}
+    >
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-inset">
         {!showRepeater ? (
-          <div className="relative w-full h-full p-0 light-theme:p-4 transition-all">
-            {/* Screenshot */}
+          <>
             {screenshotSrc ? (
-              <img src={screenshotSrc} alt="Live Preview" className="w-full h-full object-cover object-left-top rounded-lg shadow-sm border border-transparent light-theme:border-slate-700" />
+              <img src={screenshotSrc} alt={t("browserPreview")} className="h-full w-full object-cover object-left-top" />
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 gap-3 preview-empty-grid rounded-lg">
-                <ImageIcon size={48} className="opacity-15" />
-                <span key={t("signalWaiting")} className="text-[10px] font-mono tracking-widest uppercase fade-in inline-block">{t("signalWaiting")}</span>
+              <div className="grid-backdrop absolute inset-0">
+                <EmptyState icon={ImageIcon}>{t("signalWaiting")}</EmptyState>
               </div>
             )}
-
-            {/* Scanner Beam */}
-            {isScanning && <div className="absolute left-0 right-0 h-10 scanner-beam pointer-events-none z-20 w-full animate-scan-line" />}
-          </div>
+            {isScanning && (
+              <div className="scanner-beam pointer-events-none absolute left-0 right-0 z-20 h-10 w-full animate-scan-line" />
+            )}
+          </>
         ) : (
           /* Repeater Editor */
-          <div className="repeater-editor">
-            <div className="repeater-section-label">
-              <span key={t("repeaterLabel")} className="fade-in inline-block">{t("repeaterLabel")}</span>
-            </div>
+          <>
+            <label htmlFor="repeater-text" className="border-b border-line px-4 py-2 text-xs font-semibold text-muted">
+              {t("repeaterLabel")}
+            </label>
             <textarea
-              className="repeater-textarea"
+              id="repeater-text"
+              className="flex-1 resize-none bg-transparent p-4 font-mono text-xs text-fg -outline-offset-2"
               value={repeaterText}
               onChange={(e) => setRepeaterText(e.target.value)}
               spellCheck={false}
               placeholder="GET / HTTP/1.1&#10;Host: hedef.com&#10;User-Agent: SiberSeyyah/1.0&#10;Accept: */*"
             />
-            <div className="repeater-send-bar">
-              <button
-                className="repeater-clear-btn hover-lift active-press"
-                onClick={() => setRepeaterText("")}
-              >
-                <span key={t("repeaterClear")} className="fade-in inline-block">{t("repeaterClear")}</span>
-              </button>
-              <button className="repeater-send-btn flex items-center gap-1 hover-lift active-press">
-                <Play size={12} fill="currentColor" /> 
-                <span key={t("repeaterSend")} className="fade-in inline-block">{t("repeaterSend")}</span>
-              </button>
+            <div className="flex items-center justify-end gap-2 border-t border-line bg-surface px-4 py-2">
+              <Button variant="ghost" size="sm" onClick={() => setRepeaterText("")}>{t("repeaterClear")}</Button>
+              <Button variant="primary" size="sm" icon={Play}>{t("repeaterSend")}</Button>
             </div>
-          </div>
+          </>
         )}
       </div>
-    </div>
+    </Panel>
   );
 }

@@ -4,24 +4,23 @@
  * URL giriş alanı + dropdown hızlı hedef seçici.
  */
 
-import React, { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Globe } from "lucide-react";
+import cx from "../../utils/cx";
 
 const QUICK_TARGETS = [
   "http://localhost:3000/",
   "http://localhost:5173/",
 ];
 
-export default function UrlInput({ value, onChange, disabled, placeholder, quickTargetsLabel }) {
+export default function UrlInput({ value, onChange, disabled, invalid, placeholder, label, quickTargetsLabel }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
 
   // Dışarıya tıklanınca kapat
   useEffect(() => {
     function handleClickOutside(e) {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setOpen(false);
-      }
+      if (containerRef.current && !containerRef.current.contains(e.target)) setOpen(false);
     }
     document.addEventListener("click", handleClickOutside);
     return () => document.removeEventListener("click", handleClickOutside);
@@ -33,13 +32,22 @@ export default function UrlInput({ value, onChange, disabled, placeholder, quick
   }
 
   return (
-    <div className="relative flex-1 group" ref={containerRef}>
-      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none z-30">
-        <Globe size={16} className="text-slate-400 group-focus-within:text-[var(--accent)] transition-colors" />
-      </div>
+    <div
+      ref={containerRef}
+      className="group relative min-w-0 flex-1"
+      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && e.relatedTarget && setOpen(false)}
+    >
+      <Globe
+        size={16}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-3 top-3 text-muted group-focus-within:text-accent-text"
+      />
       <input
         type="url"
-        className="block w-full pl-10 pr-10 py-2.5 bg-bginset border border-slate-700 rounded-lg text-sm text-slate-50 placeholder-slate-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all font-mono shadow-inner relative z-20"
+        aria-label={label}
+        aria-invalid={invalid || undefined}
+        className="field h-10 pl-10 pr-10 font-mono"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => setOpen(true)}
@@ -47,33 +55,33 @@ export default function UrlInput({ value, onChange, disabled, placeholder, quick
         autoComplete="off"
         disabled={disabled}
       />
-      <div
-        className="absolute inset-y-0 right-0 pr-3.5 flex items-center cursor-pointer text-slate-500 hover:text-slate-300 transition-colors z-30"
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((prev) => !prev);
-        }}
+      <button
+        type="button"
+        aria-label={quickTargetsLabel}
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen((prev) => !prev)}
+        className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:text-fg disabled:pointer-events-none"
       >
-        <ChevronDown size={16} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
-      </div>
+        <ChevronDown size={16} aria-hidden="true" className={cx("transition-transform", open && "rotate-180")} />
+      </button>
 
-      {/* Dropdown */}
-      <div className={`absolute left-0 right-0 top-[calc(100%+6px)] glass-panel overflow-hidden z-50 smooth-dropdown ${open ? "open" : ""}`}>
-        <div className="p-1.5 flex flex-col gap-0.5">
-          <div className="px-2.5 py-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">{quickTargetsLabel}</div>
+      {open && !disabled && (
+        <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 flex animate-fade-in flex-col rounded-lg border border-line bg-surface p-1 shadow-xl">
+          <p className="px-3 py-1 text-xs font-semibold text-muted">{quickTargetsLabel}</p>
           {QUICK_TARGETS.map((url) => (
             <button
               key={url}
               type="button"
-              className="w-full text-left px-2.5 py-2 text-[13px] font-mono text-slate-300 hover:text-slate-50 hover:bg-slate-700/80 rounded-md transition-colors flex items-center gap-2.5 group/opt"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-left font-mono text-sm text-secondary transition-colors hover:bg-inset hover:text-fg"
               onClick={() => handleSelect(url)}
             >
-              <Globe size={14} className="text-slate-500 group-hover/opt:text-[var(--accent)] transition-colors" />
-              <span>{url}</span>
+              <Globe size={16} aria-hidden="true" className="shrink-0 text-muted" />
+              <span className="truncate">{url}</span>
             </button>
           ))}
         </div>
-      </div>
+      )}
     </div>
   );
 }

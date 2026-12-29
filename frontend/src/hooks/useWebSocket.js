@@ -7,8 +7,11 @@
 
 import { useState, useRef, useCallback } from "react";
 import redactSecrets from "../utils/redactSecrets";
+import { addFinding, mergeBatch } from "../utils/findings";
 
 const WS_URL = "ws://127.0.0.1:8000/ws/scan";
+
+const FINDING_CATEGORIES = ["sqli", "xss"];
 
 const STEP_MAP = {
   "scan_started": 0,
@@ -147,9 +150,13 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete, on
           } else if (data.type === "auth_blocked") {
             setAuthBlocked(data.data || []);
           } else if (data.type === "sqli_results") {
-            setSqliResults(data.data || []);
+            setSqliResults((prev) => mergeBatch(prev, "sqli", data.data || []));
           } else if (data.type === "xss_results") {
-            setXssResults(data.data || []);
+            setXssResults((prev) => mergeBatch(prev, "xss", data.data || []));
+          } else if (data.type === "finding" && FINDING_CATEGORIES.includes(data.category)) {
+            // Canlı bulgu; aşama sonunda toplu sonuçla uzlaştırılır
+            const setResults = data.category === "sqli" ? setSqliResults : setXssResults;
+            setResults((prev) => addFinding(prev, data.category, data.data));
           } else {
             addLog("[WS] " + JSON.stringify(redactSecrets(data, secret)));
           }

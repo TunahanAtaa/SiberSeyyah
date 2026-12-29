@@ -4,65 +4,40 @@
  * Canlı terminal log paneli.
  */
 
-import React, { useRef, useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Terminal } from "lucide-react";
+import Panel from "../ui/Panel";
+import cx from "../../utils/cx";
 
-function getLogColor(msg) {
-  if (msg.includes("[SİSTEM]") || msg.includes("[SYSTEM]")) return "log-system";
-  if (msg.includes("[KEŞİF]") || msg.includes("[RECON]")) return "log-recon";
-  if (msg.includes("[TEST]")) return "log-test";
-  if (msg.includes("[DOĞRULAMA]") || msg.includes("[VALID]")) return "log-validate";
-  if (msg.includes("[BİLGİ]") || msg.includes("[INFO]")) return "log-info";
-  if (msg.includes("[AĞ]") || msg.includes("[ANALİZ]") || msg.includes("[NETWORK]") || msg.includes("[ANALYSIS]")) return "log-network";
-  if (msg.includes("[HATA]") || msg.includes("[ERROR]")) return "log-error";
-  return "log-default";
+function isConfirmedLine(text) {
+  return text.includes("DOĞRULANDI") || text.includes("DOGRULANDI");
 }
 
-function getLogLineClassName(msg, log = {}) {
-  if (!msg) return "log-default";
+function getTextClass(text, log) {
+  if (isConfirmedLine(text)) return "font-semibold text-critical";
 
-  // 1. Zafiyet doğrulandı satırları ("DOĞRULANDI" geçen satırlar)
-  if (msg.includes("DOĞRULANDI") || msg.includes("DOGRULANDI")) {
-    return "text-red-400 light-theme:text-red-600 font-semibold";
+  // Rutin satırlar hatadan önce ayrılır: "deneniyor (hata tabanlı test)..."
+  // satırında "hata" kelimesi geçer ama hata değildir.
+  if (text.includes("deneniyor") || text.includes("[SQLi]") || text.includes("[XSS]")) {
+    return "text-muted";
   }
 
-  // 2. Rutin ilerleme satırları ("deneniyor...", "[SQLi]", "[XSS]")
-  // Not: "deneniyor (hata tabanlı test)..." gibi test satırlarında "hata" kelimesi geçtiği için
-  // bu satırların hatalarla karışmaması adına rutin kontrolü hata kontrolünden önce yapılır.
   if (
-    msg.includes("deneniyor") ||
-    msg.includes("[SQLi]") ||
-    msg.includes("[XSS]")
+    log.isError ||
+    text.includes("[HATA]") ||
+    text.includes("[ERROR]") ||
+    text.toLowerCase().includes("hata")
   ) {
-    return "text-slate-500 light-theme:text-slate-400";
+    return "text-critical";
   }
 
-  // 3. Hata satırları ("[HATA]" veya "hata" geçen satırlar)
-  if (
-    log?.isError ||
-    msg.includes("[HATA]") ||
-    msg.includes("[ERROR]") ||
-    msg.toLowerCase().includes("hata")
-  ) {
-    return "text-red-400/80 light-theme:text-red-600/80";
-  }
-
-  // 4. Diğer tüm satırlar (örn. [TARAYICI], [WS], [SUNUCU] genel bilgilendirme)
-  return getLogColor(msg);
-}
-
-function getLogRowClassName(msg) {
-  if (!msg) return "";
-  if (msg.includes("DOĞRULANDI") || msg.includes("DOGRULANDI")) {
-    return "border-l-2 border-red-500 light-theme:border-red-600 bg-red-500/10 light-theme:bg-red-50 pl-2 py-0.5 rounded-r my-0.5";
-  }
-  return "";
+  return "text-secondary";
 }
 
 export default function TerminalPanel({ logs, t, format }) {
   const scrollRef = useRef(null);
 
-  // Auto-scroll to bottom on new logs
+  // Yeni log gelince en alta kaydır
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -70,16 +45,14 @@ export default function TerminalPanel({ logs, t, format }) {
   }, [logs]);
 
   return (
-    <div className="glass-panel flex flex-col overflow-hidden">
-      <div className="glass-header px-5 py-3.5 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2.5">
-          <Terminal size={16} className="text-slate-400" />
-          <h2 className="text-xs font-semibold text-slate-300 uppercase tracking-wide">
-            <span key={t("liveTerminal")} className="fade-in inline-block">{t("liveTerminal")}</span>
-          </h2>
-        </div>
-      </div>
-      <div className="flex-1 p-5 font-mono text-[13px] leading-relaxed terminal-body overflow-y-auto" ref={scrollRef}>
+    <Panel icon={Terminal} title={t("liveTerminal")}>
+      <div
+        ref={scrollRef}
+        tabIndex={0}
+        role="region"
+        aria-label={t("liveTerminal")}
+        className="flex-1 overflow-y-auto bg-inset p-4 font-mono text-xs -outline-offset-2"
+      >
         {logs.map((log, i) => {
           let text = log.raw || "";
           if (log.key) {
@@ -89,20 +62,20 @@ export default function TerminalPanel({ logs, t, format }) {
             text = log.msg;
           }
 
-          const isConfirmed = text.includes("DOĞRULANDI") || text.includes("DOGRULANDI");
-
           return (
-            <div className={`fade-in mb-1 flex items-start ${getLogRowClassName(text)}`} key={i}>
-              <span className={`mr-2 shrink-0 ${isConfirmed ? "text-red-400/70 light-theme:text-red-600/70 font-semibold" : "text-slate-500"}`}>
-                [{log.timestamp}]
-              </span>
-              <span className={`break-all ${getLogLineClassName(text, log)}`}>
-                {text}
-              </span>
+            <div
+              key={i}
+              className={cx(
+                "mb-1 flex items-start gap-2",
+                isConfirmedLine(text) && "border-l-2 border-critical bg-critical/10 py-1 pl-2"
+              )}
+            >
+              <span className="shrink-0 text-muted">[{log.timestamp}]</span>
+              <span className={cx("break-all", getTextClass(text, log))}>{text}</span>
             </div>
           );
         })}
       </div>
-    </div>
+    </Panel>
   );
 }

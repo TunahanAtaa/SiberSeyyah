@@ -15,15 +15,45 @@ const RING_SPACING = 90;
 const DAMP = 0.82; // kullanılmıyor, gelecekte çakışma önleme için gerekirse
 const MAX_V = 6; // kullanılmıyor, gelecekte çakışma önleme için gerekirse
 
-const PALETTE = {
-  root: { fill: "#0284C7", stroke: "#00C2FF", text: "#E5EEF9" },
-  dir: { fill: "#1e2a3a", stroke: "#334155", text: "#94a3b8" },
-  get: { fill: "#1e293b", stroke: "#3b82f6", text: "#93c5fd" },
-  post: { fill: "#1a2e1e", stroke: "#22c55e", text: "#86efac" },
-  put: { fill: "#2a1f0e", stroke: "#f59e0b", text: "#fcd34d" },
-  ws: { fill: "#1e1b3a", stroke: "#8b5cf6", text: "#c4b5fd" },
-  vuln: { fill: "#2d0a0a", stroke: "#ef4444", text: "#fca5a5" },
-};
+// Etiketler ekranda en az 12px görünür
+const FONT_PX = 12;
+
+/**
+ * Canvas, CSS değişkenlerini kendiliğinden kullanamaz; renkler index.css'ten
+ * okunur ve yalnızca tema değişince yenilenir.
+ */
+let cachedPalette = null;
+let cachedTheme = null;
+
+function getPalette() {
+  const root = document.documentElement;
+  if (cachedPalette && cachedTheme === root.className) return cachedPalette;
+
+  const css = getComputedStyle(root);
+  const color = (name, alpha = 1) => `rgb(${css.getPropertyValue(`--c-${name}`).trim()} / ${alpha})`;
+  const node = (stroke, text) => ({ fill: color("surface"), stroke: color(stroke), text: color(text) });
+
+  cachedTheme = root.className;
+  cachedPalette = {
+    root: { fill: color("accent"), stroke: color("accent-text"), text: color("text") },
+    dir: node("border", "muted"),
+    read: node("border-control", "secondary"),
+    write: node("text", "text"), // GET dışı metotlar: MethodBadge ile aynı vurgu
+    vuln: node("critical", "critical"),
+    edge: color("border-control", 0.5),
+    vulnEdge: color("critical", 0.5),
+    glow: color("critical", 0.35),
+    glowEnd: color("critical", 0),
+  };
+  return cachedPalette;
+}
+
+function nodeColors(palette, n) {
+  if (n.vuln) return palette.vuln;
+  if (n.id === "root") return palette.root;
+  if (n.method === "DIR") return palette.dir;
+  return n.method === "GET" ? palette.read : palette.write;
+}
 
 /**
  * Factory fonksiyonu — yeni bir graph engine instance oluşturur.
@@ -86,6 +116,7 @@ export function createGraphEngine() {
   // ── Render ──
   function _draw() {
     if (!ctx) return;
+    const palette = getPalette();
     ctx.clearRect(0, 0, W, H);
 
     ctx.save();
@@ -101,9 +132,7 @@ export function createGraphEngine() {
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = b.vuln
-        ? "rgba(239,68,68,0.35)"
-        : "rgba(99,102,241,0.25)";
+      ctx.strokeStyle = b.vuln ? palette.vulnEdge : palette.edge;
       ctx.lineWidth = 1.5 / baseZoom;
       ctx.setLineDash(b.depth > 1 ? [4, 3] : []);
       ctx.stroke();
@@ -113,21 +142,7 @@ export function createGraphEngine() {
     // Node'lar
     for (const n of nodes) {
       const r = (n.id === "root" ? ROOT_R : NODE_R) / baseZoom;
-      const pal = n.vuln
-        ? PALETTE.vuln
-        : n.id === "root"
-          ? PALETTE.root
-          : n.method === "DIR"
-            ? PALETTE.dir
-            : n.method === "GET"
-              ? PALETTE.get
-              : n.method === "POST"
-                ? PALETTE.post
-                : n.method === "PUT"
-                  ? PALETTE.put
-                  : n.method === "WS"
-                    ? PALETTE.ws
-                    : PALETTE.dir;
+      const pal = nodeColors(palette, n);
 
       // Vuln pulse
       if (n.vuln) {
@@ -140,8 +155,8 @@ export function createGraphEngine() {
           n.y,
           glowR
         );
-        grd.addColorStop(0, "rgba(239,68,68,0.35)");
-        grd.addColorStop(1, "rgba(239,68,68,0)");
+        grd.addColorStop(0, palette.glow);
+        grd.addColorStop(1, palette.glowEnd);
         ctx.beginPath();
         ctx.arc(n.x, n.y, glowR, 0, Math.PI * 2);
         ctx.fillStyle = grd;
@@ -159,18 +174,18 @@ export function createGraphEngine() {
 
       // Method etiketi
       if (n.id !== "root" && n.method !== "DIR") {
-        ctx.font = `bold ${7 / baseZoom}px JetBrains Mono, monospace`;
-        ctx.fillStyle = pal.stroke;
+        ctx.font = `bold ${FONT_PX / baseZoom}px JetBrains Mono, monospace`;
+        ctx.fillStyle = pal.text;
         ctx.textAlign = "center";
-        ctx.textBaseline = "top";
-        ctx.fillText(n.method, n.x, n.y - r + 4);
+        ctx.textBaseline = "middle";
+        ctx.fillText(n.method, n.x, n.y);
       }
 
       // Altındaki etiket
       ctx.font =
         n.id === "root"
-          ? `bold ${10 / baseZoom}px Inter, sans-serif`
-          : `${9 / baseZoom}px JetBrains Mono, monospace`;
+          ? `bold ${FONT_PX / baseZoom}px Inter, sans-serif`
+          : `${FONT_PX / baseZoom}px JetBrains Mono, monospace`;
       ctx.fillStyle = pal.text;
       ctx.textAlign = "center";
       ctx.textBaseline = "top";

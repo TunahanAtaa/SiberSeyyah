@@ -21,6 +21,8 @@ import logoUrl from "../../assets/logo.png";
 import UrlInput from "../ui/UrlInput";
 import TorToggle from "../ui/TorToggle";
 import AuthToggle from "../ui/AuthToggle";
+import Button from "../ui/Button";
+import IconButton from "../ui/IconButton";
 
 export default function Navbar({
   targetUrl,
@@ -44,7 +46,7 @@ export default function Navbar({
   const [isStarting, setIsStarting] = React.useState(false);
 
   // Start/Stop buton durumu
-  let btnText = isStarting ? t("starting") || "Başlatılıyor..." : t("startScan");
+  let btnText = isStarting ? t("starting") : t("startScan");
   let BtnIcon = isStarting ? Loader2 : Play;
   let btnDisabled = isStarting;
 
@@ -79,106 +81,65 @@ export default function Navbar({
   // Yarım taramada da rapor alınabilir; rapor "tamamlanmadı" uyarısı taşır.
   const pdfEnabled = ["completed", "stopped", "failed", "disconnected"].includes(scanStatus);
 
-  // Start scan button: flat cyan, dark text. Stop: amber.
-  let scanBtnClass;
-  if (isScanning) {
-    scanBtnClass = "bg-amber-600 hover:bg-amber-500 text-white shadow-sm";
-  } else {
-    scanBtnClass = "bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-[#090D16] shadow-sm";
-  }
-
   return (
-    <header className="glass-panel mx-6 mt-4 p-4 flex items-center justify-between shrink-0 relative z-20">
+    <header className="relative z-20 mx-6 mt-4 flex shrink-0 items-center justify-between gap-4 rounded-lg border border-line bg-surface p-4">
       {/* Logo Area */}
-      <div className="flex items-center gap-3 w-1/4">
-        <div className="flex items-center justify-center relative shrink-0">
-          <img src={logoUrl} alt="SiberSeyyah Logo" className="w-14 h-14 object-contain" />
-        </div>
-        <div>
-          <h1 className="font-bold text-xl tracking-wide leading-tight flex items-center">
-            <span className="text-slate-50">Siber</span>
-            <span className="text-amber-500">Seyyah</span>
-          </h1>
-        </div>
+      <div className="flex shrink-0 items-center gap-3">
+        <img src={logoUrl} alt="" className="h-14 w-14 shrink-0 object-contain" />
+        <h1 className="text-lg font-bold">
+          Siber<span className="text-accent-text">Seyyah</span>
+        </h1>
       </div>
 
       {/* Action Center */}
-      <div className="flex-1 max-w-2xl flex items-center gap-4 relative">
+      <div className="relative flex min-w-0 max-w-2xl flex-1 items-center gap-4">
         <UrlInput
           value={targetUrl}
           onChange={onUrlChange}
           disabled={isScanning}
+          invalid={urlInvalid}
           placeholder={t("urlPlaceholder")}
+          label={t("targetUrlLabel")}
           quickTargetsLabel={t("quickTargets")}
         />
         {urlInvalid && (
-          <p role="alert" className="absolute left-0 top-full mt-1 text-[11px] font-medium text-critical whitespace-nowrap">
+          <p role="alert" className="absolute left-0 top-full whitespace-nowrap text-xs font-medium text-critical">
             {t("invalidTargetUrl")}
           </p>
         )}
 
-        <AuthToggle
-          authConfig={authConfig}
-          setAuthConfig={setAuthConfig}
-          disabled={isScanning}
-        />
+        <AuthToggle authConfig={authConfig} setAuthConfig={setAuthConfig} disabled={isScanning} t={t} />
 
-        <button
-          className={`${scanBtnClass} px-6 py-2.5 rounded-lg font-semibold flex items-center gap-2 border-none disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed hover-lift active-press`}
+        <Button
+          variant={isScanning ? "danger" : "primary"}
+          icon={BtnIcon}
+          iconClassName={isStarting && "animate-spin"}
+          className="shrink-0"
           onClick={handleScanClick}
           disabled={btnDisabled}
         >
-          <BtnIcon size={16} className={isStarting ? "animate-spin" : ""} />
-          <span key={lang} className="fade-in inline-block">{btnText}</span>
-        </button>
+          {btnText}
+        </Button>
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center justify-end gap-3 w-1/4">
-        <TorToggle
-          enabled={torEnabled}
-          onToggle={onToggleTor}
-          disabled={isScanning}
-          label={t("torModeBtn")}
-        />
-
-        <button
-          className="p-2 rounded-lg flex items-center justify-center text-slate-400 nav-icon-wrapper group hover-lift active-press bg-icon-btn"
-          onClick={onToggleTheme}
-          title="Temayı Değiştir"
-        >
-          <div key={theme} className="theme-toggle-icon flex items-center justify-center">
-            {theme === "dark" ? (
-              <Sun size={22} className="theme-spin-anim group-hover:text-amber-500 transition-colors" />
-            ) : (
-              <Moon size={22} className="theme-spin-anim group-hover:text-amber-400 transition-colors" />
-            )}
-          </div>
-        </button>
-
-        <button
-          className="px-3 py-1.5 flex items-center gap-2 rounded-lg text-slate-400 font-semibold focus:outline-none group hover-lift active-press bg-icon-btn"
+      <div className="flex shrink-0 items-center justify-end gap-2">
+        <TorToggle enabled={torEnabled} onToggle={onToggleTor} disabled={isScanning} label={t("torModeBtn")} />
+        <IconButton icon={theme === "dark" ? Sun : Moon} label={t("changeTheme")} onClick={onToggleTheme} />
+        <Button
+          variant="ghost"
+          icon={Languages}
+          className="px-2"
           onClick={onToggleLanguage}
-          title="Dili Değiştir (Language)"
+          aria-label={t("changeLanguage")}
+          title={t("changeLanguage")}
         >
-          <Languages size={16} className="transition-transform duration-300 group-hover:scale-110" />
-          <span key={lang} className="text-[11px] tracking-wider uppercase fade-in inline-block">{lang.toUpperCase()}</span>
-        </button>
-
-        <div className="w-px h-6 bg-slate-700 mx-1" />
-
-        <button
-          className={`px-5 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${
-            pdfEnabled 
-            ? "text-amber-500 bg-amber-500/10 hover:bg-amber-500/20 hover:text-amber-400 hover-lift active-press" 
-            : "opacity-50 text-slate-500 cursor-not-allowed bg-icon-btn"
-          }`}
-          disabled={!pdfEnabled}
-          onClick={onExportPdf}
-        >
-          <FileDown size={16} />
-          <span key={lang} className="fade-in inline-block">{t("getReport")}</span>
-        </button>
+          {lang.toUpperCase()}
+        </Button>
+        <div aria-hidden="true" className="h-6 w-px bg-line" />
+        <Button icon={FileDown} className="shrink-0" disabled={!pdfEnabled} onClick={onExportPdf}>
+          {t("getReport")}
+        </Button>
       </div>
     </header>
   );
