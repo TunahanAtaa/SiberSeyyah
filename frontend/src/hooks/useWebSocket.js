@@ -24,6 +24,20 @@ const STEP_MAP = {
   "analysis_completed": 4,
 };
 
+// Durum şeridi ve boş durum metni için sunucunun bildirdiği gerçek sayılar
+const INITIAL_PROGRESS = { pages: 0, targets: null, phase: "crawl" }; // phase: crawl | sqli | xss
+
+function nextProgress(prev, data) {
+  switch (data.key || data.type) {
+    case "page_stats": return { ...prev, pages: Math.max(prev.pages, 1) };
+    case "crawling": return { ...prev, pages: Math.max(prev.pages, data.pages_crawled || 0) };
+    case "injection_targets": return { ...prev, targets: (data.data || []).length };
+    case "dispatcher_started": return { ...prev, phase: "sqli" };
+    case "xss_dispatcher_started": return { ...prev, phase: "xss" };
+    default: return prev;
+  }
+}
+
 export default function useWebSocket({ formatT, onStepChange, onScanComplete, onScanAborted }) {
   const [logs, setLogs] = useState([]);
   const [endpoints, setEndpoints] = useState([]);
@@ -32,6 +46,7 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete, on
   const [screenshotSrc, setScreenshotSrc] = useState(null);
   const [scanStatus, setScanStatus] = useState("idle"); // idle | scanning | completed | stopped | failed | disconnected
   const [authBlocked, setAuthBlocked] = useState([]);
+  const [progress, setProgress] = useState(INITIAL_PROGRESS);
   const wsRef = useRef(null);
   // Taraması hâlâ süren soket; tarama bitince/durunca null olur.
   const activeWsRef = useRef(null);
@@ -113,6 +128,7 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete, on
             return;
           }
 
+          setProgress((prev) => nextProgress(prev, data));
 
           const stepKey = data.key || data.type;
           if (STEP_MAP[stepKey] !== undefined && onStepChange) {
@@ -205,6 +221,7 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete, on
     setAuthBlocked([]);
     setSqliResults([]);
     setXssResults([]);
+    setProgress(INITIAL_PROGRESS);
   }, []);
 
   return {
@@ -214,6 +231,7 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete, on
     screenshotSrc,
     scanStatus,
     authBlocked,
+    progress,
     sqliResults,
     xssResults,
     connect,

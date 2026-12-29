@@ -5,7 +5,7 @@
  * Landing ↔ Dashboard geçişi, global state yönetimi.
  */
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./index.css";
 
 // Hooks
@@ -18,6 +18,7 @@ import { isValidTargetUrl } from "./utils/targetUrl";
 // Components
 import LandingScreen from "./components/landing/LandingScreen";
 import Navbar from "./components/layout/Navbar";
+import SettingsDrawer from "./components/layout/SettingsDrawer";
 import Dashboard from "./components/dashboard/Dashboard";
 
 export default function App() {
@@ -44,6 +45,8 @@ export default function App() {
     username: "",
     password: "",
   });
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [scanId, setScanId] = useState(0); // her taramada Dashboard seçim/filtreleri sıfırlanır
 
   const scanTimerRef = useRef(null);
 
@@ -54,13 +57,13 @@ export default function App() {
     screenshotSrc,
     scanStatus,
     authBlocked,
+    progress,
     sqliResults,
     xssResults,
     connect,
     disconnect,
     completeScan,
     resetWs,
-    addLog,
   } = useWebSocket({
     formatT: format,
     onStepChange: setCurrentStep,
@@ -111,6 +114,7 @@ export default function App() {
 
     // Reset
     resetWs();
+    setScanId((prev) => prev + 1);
     setIsScanning(true);
     setElapsedTime(0);
     setCurrentStep(0);
@@ -184,7 +188,8 @@ export default function App() {
             onValidateTarget={validateTarget}
             urlInvalid={urlInvalid}
             torEnabled={torEnabled}
-            onToggleTor={() => !isScanning && setTorEnabled((prev) => !prev)}
+            authEnabled={authConfig.enabled}
+            onOpenSettings={() => setSettingsOpen(true)}
             theme={theme}
             onToggleTheme={toggleTheme}
             lang={lang}
@@ -202,12 +207,13 @@ export default function App() {
                 formatT: format
               });
             }}
-            authConfig={authConfig}
-            setAuthConfig={setAuthConfig}
           />
 
           <Dashboard
+            key={scanId}
             isScanning={isScanning}
+            elapsedTime={elapsedTime}
+            progress={progress}
             scanStatus={scanStatus}
             currentStep={currentStep}
             targetUrl={targetUrl}
@@ -217,11 +223,25 @@ export default function App() {
             authBlocked={authBlocked}
             sqliResults={sqliResults}
             xssResults={xssResults}
-            onOpenAuth={() => setAuthConfig(prev => ({ ...prev, enabled: true }))}
+            onOpenAuth={() => {
+              setAuthConfig((prev) => ({ ...prev, enabled: true }));
+              setSettingsOpen(true);
+            }}
             t={t}
             format={format}
             toastVisible={toastVisible}
             onToastClose={() => setToastVisible(false)}
+          />
+
+          <SettingsDrawer
+            open={settingsOpen}
+            onClose={() => setSettingsOpen(false)}
+            disabled={isScanning}
+            torEnabled={torEnabled}
+            onTorChange={setTorEnabled}
+            authConfig={authConfig}
+            setAuthConfig={setAuthConfig}
+            t={t}
           />
         </div>
       )}

@@ -11,6 +11,8 @@ import cx from "../../utils/cx";
 
 const BASE = "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border px-2 text-xs font-semibold leading-5";
 
+const LARGE = "!px-3 !py-1 !text-base";
+
 const SEVERITIES = {
   critical: { labelKey: "sevCritical", bars: 4, className: "border-critical-fill bg-critical-fill text-white" },
   high: { labelKey: "sevHigh", bars: 3, className: "border-high text-high" },
@@ -35,20 +37,20 @@ function Bars({ count }) {
 }
 
 /** severity null/undefined = bulgu yok → rozet de yok. */
-export function SeverityBadge({ severity, t }) {
+export function SeverityBadge({ severity, size, t }) {
   if (!severity) return null;
   const level = SEVERITIES[severity] || SEVERITIES.unclassified;
   return (
-    <span className={cx(BASE, level.className)}>
+    <span className={cx(BASE, level.className, size === "lg" && LARGE)}>
       {level.bars > 0 && <Bars count={level.bars} />}
       {t(level.labelKey)}
     </span>
   );
 }
 
-export function UntestedBadge({ t }) {
+export function UntestedBadge({ size, t }) {
   return (
-    <span className={cx(BASE, "border-dashed border-control text-secondary")}>
+    <span className={cx(BASE, "border-dashed border-control text-secondary", size === "lg" && LARGE)}>
       <span aria-hidden="true">?</span>
       {t("untestedBadge")}
     </span>

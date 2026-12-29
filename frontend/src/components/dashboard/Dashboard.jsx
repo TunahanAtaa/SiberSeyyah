@@ -1,24 +1,27 @@
 /**
  * components/dashboard/Dashboard.jsx
  * ------------------------------------
- * Ana dashboard container: Stepper + 4-panel grid.
+ * Operatör konsolu: durum şeridi, bulgular (ana alan), sağda bağlam paneli,
+ * altta terminal çekmecesi. Her taramada yeniden kurulur (App'teki key).
  */
 
-import { useState, useEffect } from "react";
-import Stepper from "./Stepper";
+import { useMemo, useState } from "react";
+import ContextPanel from "./ContextPanel";
+import FindingsPanel from "./FindingsPanel";
+import StatusStrip from "./StatusStrip";
 import TerminalPanel from "./TerminalPanel";
-import PreviewPanel from "./PreviewPanel";
-import AttackSurface from "./AttackSurface";
-import MetricsPanel from "./MetricsPanel";
 import ErrorBoundary from "../ErrorBoundary";
 import Button from "../ui/Button";
 import Toast, { ToastStack } from "../ui/Toast";
+import { buildFindingItems } from "../../utils/findings";
 
 export default function Dashboard({
   // Scan state
   isScanning,
   scanStatus,
   currentStep,
+  elapsedTime,
+  progress,
   targetUrl,
   // Data
   logs,
@@ -37,12 +40,21 @@ export default function Dashboard({
   onToastClose,
 }) {
   const [authBlockedDismissed, setAuthBlockedDismissed] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
+  const [contextTab, setContextTab] = useState("surface");
 
-  useEffect(() => {
-    if (isScanning || scanStatus !== "completed") {
-      setAuthBlockedDismissed(false);
-    }
-  }, [isScanning, scanStatus]);
+  const items = useMemo(() => buildFindingItems(sqliResults, xssResults), [sqliResults, xssResults]);
+  const selectedItem = items.find((item) => item.id === selectedId) || null;
+
+  function handleSelect(id) {
+    setSelectedId(id);
+    setContextTab("detail");
+  }
+
+  function handleClearSelection() {
+    setSelectedId(null);
+    setContextTab("surface");
+  }
 
   const isAborted = scanStatus === "failed" || scanStatus === "disconnected";
   const toastKey = isAborted ? (scanStatus === "failed" ? "scanFailed" : "scanDisconnected") : "scanCompleted";
@@ -50,37 +62,48 @@ export default function Dashboard({
 
   return (
     <>
-      {/* Stepper */}
-      <Stepper currentStep={currentStep} scanStatus={scanStatus} t={t} />
+      <StatusStrip
+        scanStatus={scanStatus}
+        currentStep={currentStep}
+        progress={progress}
+        endpointCount={endpoints.length}
+        elapsedTime={elapsedTime}
+        t={t}
+        format={format}
+      />
 
-      {/* 4-Panel Grid */}
-      <div className="flex-1 mx-6 mt-4 mb-6 grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-4 min-h-0 relative z-10">
-        {/* Panel 1: Terminal (Sol Üst) */}
+      <main className="relative z-10 mx-6 mt-3 grid min-h-0 flex-1 grid-cols-1 grid-rows-2 gap-3 lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1">
         <ErrorBoundary variant="panel">
-          <TerminalPanel logs={logs} t={t} format={format} />
-        </ErrorBoundary>
-
-        {/* Panel 2: Browser Preview (Sağ Üst) */}
-        <ErrorBoundary variant="panel">
-          <PreviewPanel
-            screenshotSrc={screenshotSrc}
-            isScanning={isScanning}
+          <FindingsPanel
+            items={items}
+            totalTargets={sqliResults.length + xssResults.length}
             scanStatus={scanStatus}
+            progress={progress}
+            selectedId={selectedId}
+            onSelect={handleSelect}
             t={t}
+            format={format}
           />
         </ErrorBoundary>
-
-        {/* Panel 3: Attack Surface (Sol Alt) */}
-        {/* Repeater henüz tamamlanmadığı için onSelectEndpoint verilmiyor; satırlar tıklanamaz. */}
         <ErrorBoundary variant="panel">
-          <AttackSurface endpoints={endpoints} rootUrl={targetUrl} t={t} />
+          <ContextPanel
+            selectedItem={selectedItem}
+            onClearSelection={handleClearSelection}
+            tab={contextTab}
+            onTabChange={setContextTab}
+            endpoints={endpoints}
+            rootUrl={targetUrl}
+            screenshotSrc={screenshotSrc}
+            isScanning={isScanning}
+            t={t}
+            format={format}
+          />
         </ErrorBoundary>
+      </main>
 
-        {/* Panel 4: Metrics (Sağ Alt) */}
-        <ErrorBoundary variant="panel">
-          <MetricsPanel scanStatus={scanStatus} sqliResults={sqliResults} xssResults={xssResults} t={t} format={format} />
-        </ErrorBoundary>
-      </div>
+      <ErrorBoundary variant="panel">
+        <TerminalPanel logs={logs} t={t} format={format} />
+      </ErrorBoundary>
 
       {/* Bildirimler (sağ alt) */}
       <ToastStack>

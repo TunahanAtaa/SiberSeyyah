@@ -5,6 +5,8 @@
  * Bulgular paneli ve state bu dosyadaki kimlik kuralını kullanır.
  */
 
+import isUntested from "./isUntested.js";
+
 /** Bir bulgunun kimliği. Farklı URL'ler (/r ve /r?q=test) ayrı bulgudur. */
 export function findingKey(category, finding) {
   const target = finding.target || {};
@@ -43,4 +45,60 @@ export function mergeBatch(live, category, batch) {
     return true;
   });
   return [...findings, ...rest];
+}
+
+const METHOD_KEYS = {
+  error_based: "methodErrorBased",
+  boolean_based: "methodBooleanBased",
+  union_based: "methodUnionBased",
+  auth_bypass: "methodAuthBypass",
+  dom_execution: "methodDomExecution",
+  dom_execution_reflected: "methodDomReflected",
+  dom_execution_stored: "methodDomStored",
+};
+
+export function getMethodLabel(method, t) {
+  if (!method) return t("unknown");
+  return METHOD_KEYS[method] ? t(METHOD_KEYS[method]) : method;
+}
+
+/** Yönteme özel metin ("reason" / "meaning"); tanınmayan yöntemde genel metin. */
+export function getMethodText(kind, method, t) {
+  return t(`${kind}_${METHOD_KEYS[method] ? method : "unknown"}`);
+}
+
+/** Sorgu ve hash dahildir: /r ile /r?q=test ayrı bulgudur, ayırt edilebilmeli. */
+export function getTargetPath(url) {
+  try {
+    const { pathname, search, hash } = new URL(url);
+    return pathname + search + hash;
+  } catch {
+    return url;
+  }
+}
+
+/** Listede ve sayaçlarda kullanılan sıra. "untested" bir severity değildir. */
+export const LEVELS = ["critical", "high", "medium", "low", "info", "unclassified", "untested"];
+
+function getLevel(result) {
+  if (!result.vulnerable) return "untested";
+  return LEVELS.includes(result.severity) ? result.severity : "unclassified";
+}
+
+/** Sonuçlardan liste satırları üretir: bulgular + test edilemeyenler, önem sırasıyla. */
+export function buildFindingItems(sqliResults, xssResults) {
+  const toItems = (results, category) =>
+    results
+      .map((result, index) => ({
+        // Test edilemeyenlerin kimliği tekil olmayabilir; sıra numarası ayırır.
+        id: findingKey(category, result) + (result.vulnerable ? "" : `#${index}`),
+        category,
+        level: getLevel(result),
+        result,
+      }))
+      .filter(({ result }) => result.vulnerable || isUntested(result));
+
+  return [...toItems(sqliResults, "sqli"), ...toItems(xssResults, "xss")].sort(
+    (a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level)
+  );
 }

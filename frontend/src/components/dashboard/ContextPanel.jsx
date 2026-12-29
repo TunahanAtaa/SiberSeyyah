@@ -1,0 +1,74 @@
+/**
+ * components/dashboard/ContextPanel.jsx
+ * -------------------------------------
+ * Sağ taraftaki tek bağlam paneli: seçili bulgunun detayı, saldırı yüzeyi veya
+ * tarayıcı önizlemesi. Seçim yokken Detay sekmesi yoktur, Yüzey gösterilir.
+ */
+
+import { useState } from "react";
+import { Maximize2, Minimize2, X } from "lucide-react";
+import AttackSurface from "./AttackSurface";
+import FindingDetail from "./FindingDetail";
+import PreviewTab from "./PreviewTab";
+import IconButton from "../ui/IconButton";
+import Tabs, { TabPanel } from "../ui/Tabs";
+import cx from "../../utils/cx";
+
+const TABS_ID = "context";
+
+export default function ContextPanel({
+  selectedItem,
+  onClearSelection,
+  tab,
+  onTabChange,
+  endpoints,
+  rootUrl,
+  screenshotSrc,
+  isScanning,
+  t,
+  format,
+}) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const active = tab === "detail" && !selectedItem ? "surface" : tab;
+
+  return (
+    <section
+      aria-label={t("contextPanel")}
+      className={cx(
+        "flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-surface",
+        isExpanded && "panel-expanded"
+      )}
+    >
+      <div className="flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2">
+        <Tabs
+          id={TABS_ID}
+          label={t("contextPanel")}
+          active={active}
+          onChange={onTabChange}
+          tabs={[
+            ...(selectedItem ? [{ id: "detail", label: t("tabDetail") }] : []),
+            { id: "surface", label: t("tabSurface") },
+            { id: "preview", label: t("tabPreview") },
+          ]}
+        />
+        <div className="flex items-center gap-1">
+          <IconButton
+            icon={isExpanded ? Minimize2 : Maximize2}
+            size="sm"
+            label={isExpanded ? t("collapsePanel") : t("expandPanel")}
+            onClick={() => setIsExpanded((prev) => !prev)}
+          />
+          {active === "detail" && (
+            <IconButton icon={X} size="sm" label={t("closeDetail")} onClick={onClearSelection} />
+          )}
+        </div>
+      </div>
+
+      <TabPanel id={TABS_ID} active={active} className="min-h-0 flex-1 overflow-y-auto bg-inset">
+        {active === "detail" && <FindingDetail key={selectedItem.id} item={selectedItem} t={t} />}
+        {active === "surface" && <AttackSurface endpoints={endpoints} rootUrl={rootUrl} t={t} format={format} />}
+        {active === "preview" && <PreviewTab screenshotSrc={screenshotSrc} isScanning={isScanning} t={t} />}
+      </TabPanel>
+    </section>
+  );
+}
