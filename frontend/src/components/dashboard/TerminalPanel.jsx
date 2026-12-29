@@ -73,6 +73,34 @@ export default function TerminalPanel({ id, logs, fill = false, t, format }) {
     setFollowing(true);
   }
 
+  const body = (
+    <TabPanel
+      id={TABS_ID}
+      active={level}
+      ref={scrollRef}
+      tabIndex={0}
+      onScroll={handleScroll}
+      className={cx(
+        "overflow-y-auto border-t border-line bg-inset p-4 font-mono text-xs -outline-offset-2",
+        fill ? "min-h-0 flex-1" : "h-40 max-h-[20vh]"
+      )}
+    >
+      {logs.length === 0 && <p className="text-muted">{t("terminalEmpty")}</p>}
+      {lines.map(({ log, tone }, i) => (
+        <div
+          key={i}
+          className={cx(
+            "mb-1 flex items-start gap-2 animate-fade-in",
+            tone === "confirmed" && "border-l-2 border-critical bg-critical/10 py-1 pl-2"
+          )}
+        >
+          <span className={cx("shrink-0", tone === "confirmed" ? "text-secondary" : "text-muted")}>[{log.timestamp}]</span>
+          <span className={cx("break-all", TONE_CLASSES[tone])}>{getText(log, t, format)}</span>
+        </div>
+      ))}
+    </TabPanel>
+  );
+
   return (
     <section
       id={id}
@@ -112,32 +140,24 @@ export default function TerminalPanel({ id, logs, fill = false, t, format }) {
         )}
       </div>
 
-      {open && (
-        <TabPanel
-          id={TABS_ID}
-          active={level}
-          ref={scrollRef}
-          tabIndex={0}
-          onScroll={handleScroll}
-          className={cx(
-            "overflow-y-auto border-t border-line bg-inset p-4 font-mono text-xs -outline-offset-2",
-            fill ? "min-h-0 flex-1" : "h-40 max-h-[20vh]"
-          )}
-        >
-          {logs.length === 0 && <p className="text-muted">{t("terminalEmpty")}</p>}
-          {lines.map(({ log, tone }, i) => (
-            <div
-              key={i}
-              className={cx(
-                "mb-1 flex items-start gap-2 animate-fade-in",
-                tone === "confirmed" && "border-l-2 border-critical bg-critical/10 py-1 pl-2"
-              )}
+      {/* Mobil (fill) her zaman açık; masaüstünde yükseklik yumuşak açılıp kapanır */}
+      {fill ? (
+        body
+      ) : (
+        <AnimatePresence initial={false}>
+          {open && (
+            <motion.div
+              key="terminal-body"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: DUR.base, ease: EASE.standard }}
+              className="flex min-h-0 flex-col overflow-hidden"
             >
-              <span className={cx("shrink-0", tone === "confirmed" ? "text-secondary" : "text-muted")}>[{log.timestamp}]</span>
-              <span className={cx("break-all", TONE_CLASSES[tone])}>{getText(log, t, format)}</span>
-            </div>
-          ))}
-        </TabPanel>
+              {body}
+            </motion.div>
+          )}
+        </AnimatePresence>
       )}
 
       <AnimatePresence>

@@ -6,12 +6,14 @@
  */
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { Maximize2, Minimize2, X } from "lucide-react";
 import AttackSurface from "./AttackSurface";
 import FindingDetail from "./FindingDetail";
 import PreviewTab from "./PreviewTab";
 import IconButton from "../ui/IconButton";
 import Tabs, { TabPanel } from "../ui/Tabs";
+import { DUR, EASE } from "../../motion";
 import cx from "../../utils/cx";
 
 const TABS_ID = "context";
@@ -45,9 +47,11 @@ export default function ContextPanel({
   }
 
   return (
-    <section
+    <motion.section
       id={id}
       tabIndex={-1}
+      layout
+      transition={{ layout: { duration: DUR.base, ease: EASE.standard } }}
       onKeyDown={handleKeyDown}
       aria-label={t("contextPanel")}
       className={cx(
@@ -89,6 +93,6 @@ export default function ContextPanel({
           {active === "preview" && <PreviewTab screenshotSrc={screenshotSrc} isScanning={isScanning} t={t} />}
         </div>
       </TabPanel>
-    </section>
+    </motion.section>
   );
 }
