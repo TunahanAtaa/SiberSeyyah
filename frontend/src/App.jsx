@@ -12,7 +12,7 @@ import "./index.css";
 import useTheme from "./hooks/useTheme";
 import useLanguage from "./hooks/useLanguage";
 import useWebSocket from "./hooks/useWebSocket";
-import generateHtmlReport from "./utils/reportGenerator";
+import downloadHtmlReport from "./utils/reportGenerator";
 import { isValidTargetUrl } from "./utils/targetUrl";
 
 // Components
@@ -229,15 +229,16 @@ export default function App() {
             onToggleLanguage={toggleLanguage}
             t={t}
             onExportPdf={() => {
-              generateHtmlReport({
+              downloadHtmlReport({
                 targetUrl,
                 sqliResults,
                 xssResults,
                 endpoints,
                 elapsedTime,
                 scanStatus,
+                lang,
                 t,
-                formatT: format
+                formatT: format,
               });
             }}
           />
