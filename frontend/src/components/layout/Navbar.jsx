@@ -10,6 +10,7 @@ import {
   Square,
   CheckCircle,
   Info,
+  AlertTriangle,
   Moon,
   Sun,
   Languages,
@@ -27,6 +28,8 @@ export default function Navbar({
   isScanning,
   scanStatus,
   onToggleScan,
+  onValidateTarget,
+  urlInvalid,
   torEnabled,
   onToggleTor,
   theme,
@@ -54,10 +57,15 @@ export default function Navbar({
   } else if (scanStatus === "stopped") {
     btnText = t("scanStopped");
     BtnIcon = Info;
+  } else if (scanStatus === "failed" || scanStatus === "disconnected") {
+    btnText = t(scanStatus);
+    BtnIcon = AlertTriangle;
   }
 
   const handleScanClick = () => {
-    if (!isScanning && scanStatus !== "completed" && scanStatus !== "stopped") {
+    if (!isScanning && !onValidateTarget()) return;
+
+    if (!isScanning && scanStatus === "idle") {
       setIsStarting(true);
       setTimeout(() => {
         setIsStarting(false);
@@ -68,7 +76,8 @@ export default function Navbar({
     }
   };
 
-  const pdfEnabled = scanStatus === "completed" || scanStatus === "stopped";
+  // Yarım taramada da rapor alınabilir; rapor "tamamlanmadı" uyarısı taşır.
+  const pdfEnabled = ["completed", "stopped", "failed", "disconnected"].includes(scanStatus);
 
   // Start scan button: flat cyan, dark text. Stop: amber.
   let scanBtnClass;
@@ -102,6 +111,11 @@ export default function Navbar({
           placeholder={t("urlPlaceholder")}
           quickTargetsLabel={t("quickTargets")}
         />
+        {urlInvalid && (
+          <p role="alert" className="absolute left-0 top-full mt-1 text-[11px] font-medium text-critical whitespace-nowrap">
+            {t("invalidTargetUrl")}
+          </p>
+        )}
 
         <AuthToggle
           authConfig={authConfig}

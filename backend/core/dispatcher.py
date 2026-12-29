@@ -235,6 +235,7 @@ async def test_sqli_get_target(client: httpx.AsyncClient, target: dict, headers:
         baseline_len = len(baseline_resp.text)
         baseline_has_sig = _body_has_sql_signature(baseline_resp.text)
 
+        checks_done = 0  # Cevap alınabilen test sayısı; 0 ise hedef test edilememiştir
         inject_signal = False  # UNION'ı tetiklemeye değer bir enjeksiyon sinyali var mı
 
         # --- 1. Hata tabanlı ---
@@ -244,6 +245,7 @@ async def test_sqli_get_target(client: httpx.AsyncClient, target: dict, headers:
                 err_resp = await _send(client, method, url, param, payload, headers, base_params)
             except Exception:
                 continue
+            checks_done += 1
 
             status_jumped_500 = (err_resp.status_code == 500 and baseline_status != 500)
             sig_leaked = (_body_has_sql_signature(err_resp.text) and not baseline_has_sig)
@@ -272,6 +274,7 @@ async def test_sqli_get_target(client: httpx.AsyncClient, target: dict, headers:
             try:
                 true_resp = await _send(client, method, url, param, baseline_value + SQLI_BOOLEAN_TRUE, headers, base_params)
                 false_resp = await _send(client, method, url, param, baseline_value + SQLI_BOOLEAN_FALSE, headers, base_params)
+                checks_done += 1
                 true_len = len(true_resp.text)
                 false_len = len(false_resp.text)
                 if true_resp.status_code == 200 and false_resp.status_code == 200:
@@ -313,7 +316,10 @@ async def test_sqli_get_target(client: httpx.AsyncClient, target: dict, headers:
             elif not result["vulnerable"]:
                 yield _log(f"[SQLi] '{url}' → '{param}' için UNION bağlamı bulunamadı.")
 
-        if not result["vulnerable"]:
+        if not result["vulnerable"] and checks_done == 0:
+            result["error"] = "Test isteklerinin hiçbirine cevap alınamadı"
+            yield _log(f"[SQLi] '{url}' → '{param}' parametresi test edilemedi (cevap alınamadı).")
+        elif not result["vulnerable"]:
             yield _log(f"[SQLi] '{url}' → '{param}' parametresinde SQLi tespit edilmedi.")
 
     except Exception as e:
@@ -386,6 +392,7 @@ async def test_sqli_login_form(client: httpx.AsyncClient, backend_url: str,
     }
 
     baseline_body = {username_field: "nonexistent_user_xyz", password_field: "wrong_pass_xyz"}
+    checks_done = 0  # Cevap alınabilen payload sayısı; 0 ise form test edilememiştir
     try:
         yield _log(f"[SQLi] '{backend_url}' login formu için referans (yanlış bilgiyle) deneme yapılıyor...")
         baseline_status = None
@@ -405,6 +412,7 @@ async def test_sqli_login_form(client: httpx.AsyncClient, backend_url: str,
                 resp = await client.post(backend_url, json=body, timeout=10.0)
             except Exception:
                 continue
+            checks_done += 1
 
             payload_success = _is_login_success(resp)
             # Başarı: payload ile token/oturum geldi VE baseline'da gelmemişti,
@@ -427,6 +435,9 @@ async def test_sqli_login_form(client: httpx.AsyncClient, backend_url: str,
                 return
     except Exception as e:
         result["error"] = str(e)
+
+    if checks_done == 0 and not confirmed_payload and not result.get("error"):
+        result["error"] = "Test isteklerinin hiçbirine cevap alınamadı"
 
     # httpx testi doğrulayamadı ama tarayıcı akışı (scanner.py) zaten
     # kanıtladıysa, o kanıta dayanarak bulgu üret.

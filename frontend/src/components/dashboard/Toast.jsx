@@ -6,13 +6,17 @@
 
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCheck, X } from "lucide-react";
+import { AlertTriangle, CheckCheck, X } from "lucide-react";
 
-export function ToastContent({ title, body, onClose }) {
+export function ToastContent({ title, body, onClose, isError = false }) {
   return (
     <>
-      <div className="w-10 h-10 rounded-full bg-[rgba(0,194,255,0.1)] border border-[rgba(0,194,255,0.2)] flex items-center justify-center shrink-0">
-        <CheckCheck size={20} className="text-[var(--accent)]" />
+      <div className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 ${isError ? "bg-red-500/10 border-red-500/20" : "bg-[rgba(0,194,255,0.1)] border-[rgba(0,194,255,0.2)]"}`}>
+        {isError ? (
+          <AlertTriangle size={20} className="text-critical" />
+        ) : (
+          <CheckCheck size={20} className="text-[var(--accent)]" />
+        )}
       </div>
       <div className="flex-1 min-w-0">
         <h4 className="text-sm font-semibold text-slate-50">{title}</h4>

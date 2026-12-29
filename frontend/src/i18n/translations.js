@@ -122,6 +122,29 @@ export const translations = {
     auth_failed: "Giriş başarısız, bilgileri kontrol edin.",
     auth_form_not_found: "[HATA] Login formu otomatik tespit edilemedi.",
     scan_stopped_by_user: "Tarama kullanıcı tarafından durduruldu.",
+
+    // Tarama hatası / bağlantı kopması / geçersiz hedef
+    failed: "BAŞARISIZ",
+    disconnected: "BAĞLANTI KOPTU",
+    scanFailedTitle: "Tarama Başarısız",
+    scanFailedBody: "Tarama bir hata nedeniyle tamamlanamadı; sonuçlar eksik olabilir. Ayrıntı için terminale bakın.",
+    scanDisconnectedTitle: "Bağlantı Koptu",
+    scanDisconnectedBody: "Tarama sunucusuyla bağlantı kesildi; tarama tamamlanmadı ve sonuçlar eksik olabilir.",
+    ws_scan_failed: "[WS] Sunucu taramanın başarısız olduğunu bildirdi.",
+    ws_scan_disconnected: "[WS] Tarama tamamlanmadan bağlantı koptu.",
+    scanStoppedBody: "Tarama durduruldu; sonuçlar eksik olabilir.",
+    incompleteNoFindings: "Tarama yarıda kaldı, bulgu alınmadı. Bu, hedefin güvenli olduğu anlamına gelmez.",
+    untestedSummary: "{count} test edilemedi",
+    untestedTargetsCount: "{count} hedef hata nedeniyle test edilemedi; güvenli sayılmaz.",
+    invalidTargetUrl: "http:// veya https:// ile başlayan geçerli bir URL girin.",
+
+    // Error boundary
+    appErrorTitle: "Beklenmedik bir hata oluştu",
+    appErrorBody: "Arayüz çalışmayı sürdüremedi. Sayfayı yenileyip tekrar deneyin.",
+    appErrorAction: "Sayfayı Yenile",
+    panelErrorTitle: "Bu panel yüklenemedi",
+    panelErrorBody: "Diğer paneller çalışmaya devam ediyor.",
+    panelErrorAction: "Tekrar Dene",
   },
   en: {
     title: "SiberSeyyah Enterprise - Dynamic Vulnerability Analysis & Behavioral Security Testing Platform",
@@ -240,6 +263,29 @@ export const translations = {
     auth_failed: "Login failed, please check your credentials.",
     auth_form_not_found: "[ERROR] Login form could not be detected automatically.",
     scan_stopped_by_user: "Scan stopped by user.",
+
+    // Scan failure / connection loss / invalid target
+    failed: "FAILED",
+    disconnected: "CONNECTION LOST",
+    scanFailedTitle: "Scan Failed",
+    scanFailedBody: "The scan could not finish because of an error; results may be incomplete. See the terminal for details.",
+    scanDisconnectedTitle: "Connection Lost",
+    scanDisconnectedBody: "The connection to the scan server was lost; the scan did not finish and results may be incomplete.",
+    ws_scan_failed: "[WS] Server reported that the scan failed.",
+    ws_scan_disconnected: "[WS] Connection lost before the scan finished.",
+    scanStoppedBody: "The scan was stopped; results may be incomplete.",
+    incompleteNoFindings: "The scan did not finish and no findings were received. This does not mean the target is safe.",
+    untestedSummary: "{count} not tested",
+    untestedTargetsCount: "{count} targets could not be tested because of errors; they do not count as safe.",
+    invalidTargetUrl: "Enter a valid URL starting with http:// or https://.",
+
+    // Error boundary
+    appErrorTitle: "An unexpected error occurred",
+    appErrorBody: "The interface could not continue. Reload the page and try again.",
+    appErrorAction: "Reload Page",
+    panelErrorTitle: "This panel could not be loaded",
+    panelErrorBody: "The other panels are still working.",
+    panelErrorAction: "Try Again",
   },
 };
 

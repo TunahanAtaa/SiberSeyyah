@@ -285,6 +285,10 @@ async def test_xss_form_target(browser, target: dict, storage_state: dict = None
     finally:
         await context.close()
 
+    # Payload hiç gönderilemediyse hedef test edilmiş sayılmaz ("güvenli" değildir).
+    if not submitted and not result.get("error"):
+        result["error"] = "Payload alana yazılamadı, test yapılamadı"
+
     if submitted and not result["vulnerable"]:
         yield _log(f"[XSS] '{target['url']}' hemen tetiklenmedi, kalıcılık (stored) kontrolü başlatılıyor...")
         stored = {"triggered": False}

@@ -13,6 +13,7 @@ import useTheme from "./hooks/useTheme";
 import useLanguage from "./hooks/useLanguage";
 import useWebSocket from "./hooks/useWebSocket";
 import generateHtmlReport from "./utils/reportGenerator";
+import { isValidTargetUrl } from "./utils/targetUrl";
 
 // Components
 import LandingScreen from "./components/landing/LandingScreen";
@@ -31,6 +32,7 @@ export default function App() {
 
   // ── Scan state ──
   const [targetUrl, setTargetUrl] = useState("");
+  const [urlInvalid, setUrlInvalid] = useState(false);
   const [torEnabled, setTorEnabled] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
@@ -62,7 +64,8 @@ export default function App() {
   } = useWebSocket({
     formatT: format,
     onStepChange: setCurrentStep,
-    onScanComplete: () => finishScan(false)
+    onScanComplete: () => finishScan(false),
+    onScanAborted: handleScanAborted,
   });
 
   // ── Landing → Dashboard geçişi ──
@@ -85,6 +88,13 @@ export default function App() {
     }, 400);
   }
 
+  // ── Hedef URL kontrolü (geçersizse uyarı gösterir) ──
+  function validateTarget() {
+    const valid = isValidTargetUrl(targetUrl);
+    setUrlInvalid(!valid);
+    return valid;
+  }
+
   // ── Scan Başlat ──
   function handleToggleScan() {
     if (isScanning) {
@@ -97,7 +107,7 @@ export default function App() {
   }
 
   function startScan() {
-    if (isScanning || !targetUrl.trim()) return;
+    if (isScanning || !validateTarget()) return;
 
     // Reset
     resetWs();
@@ -105,13 +115,21 @@ export default function App() {
     setElapsedTime(0);
     setCurrentStep(0);
     setToastVisible(false);
-    // WebSocket bağlan
-    connect(targetUrl.trim(), torEnabled, authConfig);
-
     // Timer başlat (sadece saniye sayar)
     scanTimerRef.current = setInterval(() => {
       setElapsedTime((prev) => prev + 1);
     }, 1000);
+
+    // WebSocket bağlan (timer'dan sonra: anında hata alırsa timer durdurulabilsin)
+    connect(targetUrl.trim(), torEnabled, authConfig);
+  }
+
+  // Tarama hata aldı ya da bağlantı koptu; scanStatus'u hook ayarlar.
+  function handleScanAborted() {
+    clearInterval(scanTimerRef.current);
+    scanTimerRef.current = null;
+    setIsScanning(false);
+    setToastVisible(true);
   }
 
   function finishScan(wasStopped) {
@@ -131,8 +149,10 @@ export default function App() {
   // ── URL değiştiğinde scan durumunu sıfırla ──
   function handleUrlChange(url) {
     setTargetUrl(url);
+    setUrlInvalid(false);
     if (!isScanning) {
       resetWs();
+      setToastVisible(false);
       setCurrentStep(0);
       setElapsedTime(0);
     }
@@ -161,6 +181,8 @@ export default function App() {
             isScanning={isScanning}
             scanStatus={scanStatus}
             onToggleScan={handleToggleScan}
+            onValidateTarget={validateTarget}
+            urlInvalid={urlInvalid}
             torEnabled={torEnabled}
             onToggleTor={() => !isScanning && setTorEnabled((prev) => !prev)}
             theme={theme}
@@ -175,6 +197,7 @@ export default function App() {
                 xssResults,
                 endpoints,
                 elapsedTime,
+                scanStatus,
                 t,
                 formatT: format
               });

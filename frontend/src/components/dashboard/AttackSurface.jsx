@@ -72,7 +72,7 @@ export default function AttackSurface({ endpoints, rootUrl, t, onSelectEndpoint 
           <div className="h-full overflow-y-auto p-4 font-mono text-[13px]">
             {endpoints.map((ep, i) => (
               <div
-                className="flex items-center gap-3 py-1.5 px-2 hover:bg-[var(--icon-btn-hover)] rounded cursor-pointer group transition-colors"
+                className={`flex items-center gap-3 py-1.5 px-2 hover:bg-[var(--icon-btn-hover)] rounded group transition-colors ${onSelectEndpoint ? "cursor-pointer" : ""}`}
                 key={i}
                 onClick={() => onSelectEndpoint && onSelectEndpoint(ep)}
               >
@@ -82,7 +82,9 @@ export default function AttackSurface({ endpoints, rootUrl, t, onSelectEndpoint 
                 <span className="text-slate-300 group-hover:text-slate-50 truncate flex-1" title={ep.url}>
                   {ep.url}
                 </span>
-                <span className="text-slate-600 group-hover:text-[var(--accent)] opacity-0 group-hover:opacity-100 transition-opacity">►</span>
+                {onSelectEndpoint && (
+                  <span className="text-slate-600 group-hover:text-[var(--accent)] opacity-0 group-hover:opacity-100 transition-opacity">►</span>
+                )}
               </div>
             ))}
           </div>

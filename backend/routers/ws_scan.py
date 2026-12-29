@@ -63,7 +63,8 @@ async def ws_scan(websocket: WebSocket) -> None:
       1. İstemci bağlanır.
       2. İstemci JSON gönderir: {"action": "start_scan", "url": "<hedef>"}
       3. Sunucu asenkron olarak log/durum mesajları akışlar.
-      4. Tarama bitince {"type": "status", "message": "completed"} gönderilir.
+      4. Tarama bitince {"type": "status", "key": "completed"}, hata aldıysa
+         {"type": "status", "key": "failed"} gönderilir.
     """
     await websocket.accept()
     logger.info("Yeni WebSocket bağlantısı kabul edildi.")
@@ -78,8 +79,17 @@ async def ws_scan(websocket: WebSocket) -> None:
             data = json.loads(raw)
             request = ScanRequest(**data)
         except (json.JSONDecodeError, ValidationError) as exc:
-            logger.warning("Geçersiz istek: %s", exc)
-            await _send_error(websocket, "invalid_request_format", exc_msg=str(exc))
+            # str(ValidationError) gelen isteği (auth.password dahil) içerebilir;
+            # yalnızca alan adı ve hata açıklaması kullanılır.
+            if isinstance(exc, ValidationError):
+                reason = "; ".join(
+                    f"{'.'.join(str(part) for part in err['loc'])}: {err['msg']}"
+                    for err in exc.errors(include_input=False, include_url=False, include_context=False)
+                )
+            else:
+                reason = str(exc)
+            logger.warning("Geçersiz istek: %s", reason)
+            await _send_error(websocket, "invalid_request_format", exc_msg=reason)
             return
 
         if request.action != "start_scan":

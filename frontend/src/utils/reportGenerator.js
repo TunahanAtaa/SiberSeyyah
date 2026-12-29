@@ -5,12 +5,23 @@
  * hazırlayıp indirten yardımcı fonksiyon.
  */
 
+import escapeHtml from "./escapeHtml";
+import isUntested from "./isUntested";
+
+// Tamamlanmamış tarama durumlarının rapordaki açıklaması
+const INCOMPLETE_REASONS = {
+  stopped: "Tarama kullanıcı tarafından durduruldu.",
+  failed: "Tarama bir hata nedeniyle yarıda kaldı.",
+  disconnected: "Tarama sunucusuyla bağlantı koptu.",
+};
+
 export default function generateHtmlReport({
   targetUrl,
   sqliResults,
   xssResults,
   endpoints,
   elapsedTime,
+  scanStatus,
   t,
   formatT,
 }) {
@@ -21,7 +32,18 @@ export default function generateHtmlReport({
   const totalXss = xssVulnerable.length;
   const totalVulns = totalSqli + totalXss;
 
-  const getSeverityColor = (count) => count > 0 ? '#ef4444' : '#10b981'; // Red / Green
+  // Yalnızca "completed" kesin sonuçtur; diğer her durumda sayılar alt sınırdır.
+  const isIncomplete = scanStatus !== "completed";
+  const incompleteReason = INCOMPLETE_REASONS[scanStatus] || "Tarama sona ermeden rapor alındı.";
+  const untestedCount = [...(sqliResults || []), ...(xssResults || [])].filter(isUntested).length;
+  const untestedText = `${untestedCount} hedef test edilemedi, sonuç eksik olabilir`;
+  const emptyText = isIncomplete ? "Tarama tamamlanmadı; bu bölüm için sonuç alınmadı" : "Bulgu yok";
+  const emptyFindingsText = !isIncomplete && untestedCount > 0
+    ? `Doğrulanmış bulgu yok; ${untestedText}`
+    : emptyText;
+
+  const getSeverityColor = (count) => count > 0 ? '#ef4444' : isIncomplete || untestedCount > 0 ? '#f59e0b' : '#10b981'; // Red / Amber / Green
+  const formatCount = (count) => !isIncomplete ? count : count > 0 ? `En az ${count}` : "Belirsiz";
   
   // Format seconds to MM:SS
   const mins = Math.floor(elapsedTime / 60);
@@ -29,7 +51,7 @@ export default function generateHtmlReport({
   const timeStr = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 
   const renderFindingRows = (findings, kind) => {
-    if (!findings || findings.length === 0) return `<tr><td colspan="4" style="text-align: center; color: #64748b;">Bulgu yok</td></tr>`;
+    if (!findings || findings.length === 0) return `<tr><td colspan="4" style="text-align: center; color: #64748b;">${emptyFindingsText}</td></tr>`;
     
     return findings.map((f, i) => {
       let targetPath = f.target.url;
@@ -37,9 +59,9 @@ export default function generateHtmlReport({
       return `
         <tr>
           <td><span class="badge ${kind.toLowerCase()}">${kind}</span></td>
-          <td>${targetPath}</td>
-          <td><code>${f.target.param_name}</code></td>
-          <td class="evidence"><code>${f.evidence || '-'}</code></td>
+          <td>${escapeHtml(targetPath)}</td>
+          <td><code>${escapeHtml(f.target.param_name)}</code></td>
+          <td class="evidence"><code>${escapeHtml(f.evidence || '-')}</code></td>
         </tr>
       `;
     }).join('');
@@ -51,7 +73,7 @@ export default function generateHtmlReport({
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SiberSeyyah Raporu - ${targetUrl}</title>
+    <title>SiberSeyyah Raporu - ${escapeHtml(targetUrl)}</title>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -196,21 +218,31 @@ export default function generateHtmlReport({
     <div class="container">
         <div class="header">
             <h1>Siber<span>Seyyah</span> Tarama Raporu</h1>
-            <p>Hedef: <strong>${targetUrl}</strong> | Tarih: ${new Date().toLocaleString('tr-TR')}</p>
+            <p>Hedef: <strong>${escapeHtml(targetUrl)}</strong> | Tarih: ${new Date().toLocaleString('tr-TR')}</p>
         </div>
 
-        <div class="summary-grid">
+${isIncomplete ? `        <div class="section" role="alert" style="border-color: var(--accent);">
+            <strong style="color: var(--accent);">Tarama tamamlanmadı, sonuçlar eksik olabilir.</strong><br>
+            ${incompleteReason} Bu raporda bulgu olmaması hedefin güvenli olduğu anlamına gelmez.
+        </div>
+
+` : ""}${untestedCount > 0 ? `        <div class="section" role="alert" style="border-color: var(--accent);">
+            <strong style="color: var(--accent);">${untestedText}.</strong><br>
+            Bu hedefler güvenli sayılmaz.
+        </div>
+
+` : ""}        <div class="summary-grid">
             <div class="summary-card">
                 <h3>Bulunan Zafiyet</h3>
-                <div class="value" style="color: ${getSeverityColor(totalVulns)}">${totalVulns}</div>
+                <div class="value" style="color: ${getSeverityColor(totalVulns)}">${formatCount(totalVulns)}</div>
             </div>
             <div class="summary-card">
                 <h3>SQL Injection</h3>
-                <div class="value" style="color: ${getSeverityColor(totalSqli)}">${totalSqli}</div>
+                <div class="value" style="color: ${getSeverityColor(totalSqli)}">${formatCount(totalSqli)}</div>
             </div>
             <div class="summary-card">
                 <h3>XSS (Cross-Site Scripting)</h3>
-                <div class="value" style="color: ${getSeverityColor(totalXss)}">${totalXss}</div>
+                <div class="value" style="color: ${getSeverityColor(totalXss)}">${formatCount(totalXss)}</div>
             </div>
             <div class="summary-card">
                 <h3>Tarama Süresi</h3>
@@ -249,11 +281,11 @@ export default function generateHtmlReport({
                     ${endpoints && endpoints.length > 0 
                         ? endpoints.map(ep => `
                             <tr>
-                                <td style="width: 80px;"><span style="font-weight: 600; color: var(--text-muted)">${ep.method}</span></td>
-                                <td><code>${ep.url}</code></td>
+                                <td style="width: 80px;"><span style="font-weight: 600; color: var(--text-muted)">${escapeHtml(ep.method)}</span></td>
+                                <td><code>${escapeHtml(ep.url)}</code></td>
                             </tr>
                         `).join('') 
-                        : `<tr><td colspan="2" style="text-align: center; color: var(--text-muted);">Bulgu yok</td></tr>`}
+                        : `<tr><td colspan="2" style="text-align: center; color: var(--text-muted);">${emptyText}</td></tr>`}
                 </tbody>
             </table>
         </div>

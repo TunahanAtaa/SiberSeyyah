@@ -5,7 +5,7 @@
  */
 
 import React, { useState } from "react";
-import { Layout, Repeat2, ImageIcon } from "lucide-react";
+import { Layout, Repeat2, ImageIcon, Play } from "lucide-react";
 
 export default function PreviewPanel({ screenshotSrc, isScanning, scanStatus, t }) {
   const [showRepeater, setShowRepeater] = useState(false);
@@ -13,6 +13,7 @@ export default function PreviewPanel({ screenshotSrc, isScanning, scanStatus, t 
   const [repeaterText, setRepeaterText] = useState("");
 
   // Preview durumu
+  const isAborted = scanStatus === "failed" || scanStatus === "disconnected";
   let statusText = t("previewPassive");
 
   if (isScanning) {
@@ -21,6 +22,8 @@ export default function PreviewPanel({ screenshotSrc, isScanning, scanStatus, t 
     statusText = t("btnCompleted");
   } else if (scanStatus === "stopped") {
     statusText = t("scanStopped").toUpperCase();
+  } else if (isAborted) {
+    statusText = t(scanStatus);
   }
 
   // Panel başlığı
@@ -59,8 +62,8 @@ export default function PreviewPanel({ screenshotSrc, isScanning, scanStatus, t 
         
         {/* Status Badge in Header */}
         {!showRepeater && (
-          <div className={`flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[11px] font-medium tracking-wide ${isScanning ? "bg-amber-500/10 text-amber-500" : scanStatus === "completed" ? "bg-emerald-500/10 text-emerald-500" : "bg-slate-500/10 text-slate-400"}`}>
-            <div className={`w-1.5 h-1.5 rounded-full ${isScanning ? "bg-amber-500 animate-pulse" : scanStatus === "completed" ? "bg-emerald-500" : "bg-slate-400"}`} />
+          <div className={`flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[11px] font-medium tracking-wide ${isScanning ? "bg-amber-500/10 text-amber-500" : scanStatus === "completed" ? "bg-emerald-500/10 text-emerald-500" : isAborted ? "bg-red-500/10 text-red-500" : "bg-slate-500/10 text-slate-400"}`}>
+            <div className={`w-1.5 h-1.5 rounded-full ${isScanning ? "bg-amber-500 animate-pulse" : scanStatus === "completed" ? "bg-emerald-500" : isAborted ? "bg-red-500" : "bg-slate-400"}`} />
             <span key={statusText} className="fade-in">{statusText}</span>
           </div>
         )}

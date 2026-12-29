@@ -6,7 +6,8 @@
  */
 
 import React from "react";
-import { ShieldAlert, ShieldCheck, Activity } from "lucide-react";
+import { ShieldAlert, ShieldCheck, ShieldQuestion, Activity } from "lucide-react";
+import isUntested from "../../utils/isUntested";
 
 const METHOD_KEYS = {
   error_based: "methodErrorBased",
@@ -29,14 +30,24 @@ function getTargetLabel(target) {
   }
 }
 
+const INCOMPLETE_BODY_KEYS = {
+  stopped: "scanStoppedBody",
+  failed: "scanFailedBody",
+  disconnected: "scanDisconnectedBody",
+};
+
 export default function MetricsPanel({ scanStatus, sqliResults = [], xssResults = [], t, format }) {
   const isCompleted = scanStatus === "completed";
+  // Durdurma/hata/kopma: o ana kadar gelen bulgular eksik uyarısıyla gösterilir
+  const isIncomplete = scanStatus in INCOMPLETE_BODY_KEYS;
 
   const sqliVulnerable = sqliResults.filter(r => r.vulnerable).map(r => ({ ...r, _kind: t("sqliKind") }));
   const xssVulnerable = xssResults.filter(r => r.vulnerable).map(r => ({ ...r, _kind: t("xssKind") }));
   const allVulnerable = [...sqliVulnerable, ...xssVulnerable];
 
-  const totalTested = sqliResults.length + xssResults.length;
+  const totalTargets = sqliResults.length + xssResults.length;
+  const untestedCount = [...sqliResults, ...xssResults].filter(isUntested).length;
+  const totalTested = totalTargets - untestedCount;
   const safeCount = totalTested - allVulnerable.length;
 
   return (
@@ -46,27 +57,40 @@ export default function MetricsPanel({ scanStatus, sqliResults = [], xssResults 
         <h2 className="text-xs font-semibold text-slate-300 uppercase tracking-wide">
           <span key={t("findingsTitle")} className="fade-in inline-block">{t("findingsTitle")}</span>
         </h2>
-        {isCompleted && totalTested > 0 && (
+        {isCompleted && totalTargets > 0 && (
           <span className="ml-auto text-[11px] text-slate-500 font-mono">
             {format("metricsSummary", { total: totalTested, vulns: allVulnerable.length, safe: safeCount })}
+            {untestedCount > 0 && ` · ${format("untestedSummary", { count: untestedCount })}`}
           </span>
         )}
       </div>
 
       <div className="flex-1 p-5 flex flex-col gap-3 overflow-y-auto bg-bginset light-theme:bg-transparent">
-        {!isCompleted && (
+        {isIncomplete && (
+          <p role="alert" className={`text-sm ${scanStatus === "stopped" ? "text-slate-400" : "text-critical"}`}>
+            {t(INCOMPLETE_BODY_KEYS[scanStatus])}
+          </p>
+        )}
+
+        {isIncomplete && allVulnerable.length === 0 && (
+          <div className="flex-1 flex items-center justify-center text-center">
+            <p className="text-slate-500 text-sm">{t("incompleteNoFindings")}</p>
+          </div>
+        )}
+
+        {!isCompleted && !isIncomplete && (
           <div className="flex items-center justify-center h-full">
             <p className="text-slate-500 text-sm">{t("waitingForScan")}</p>
           </div>
         )}
 
-        {isCompleted && totalTested === 0 && (
+        {isCompleted && totalTargets === 0 && (
           <div className="flex items-center justify-center h-full">
             <p className="text-slate-500 text-sm">{t("noTargetsFound")}</p>
           </div>
         )}
 
-        {isCompleted && allVulnerable.map((finding, idx) => {
+        {(isCompleted || isIncomplete) && allVulnerable.map((finding, idx) => {
           const target = finding.target;
           const methodLabel = getMethodLabel(finding.detection_method, t);
           const paramLabel = getTargetLabel(target);
@@ -97,6 +121,17 @@ export default function MetricsPanel({ scanStatus, sqliResults = [], xssResults 
               <ShieldCheck size={18} className="text-emerald-500 shrink-0" />
               <p className="text-[12px] text-slate-400">
                 {format("safeTargetsCount", { count: safeCount })}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {(isCompleted || isIncomplete) && untestedCount > 0 && (
+          <div className="bg-panel-inset light-theme:bg-bginset rounded-[16px] p-4 shadow-sm light-theme:border light-theme:border-slate-700 opacity-70">
+            <div className="flex items-center gap-3">
+              <ShieldQuestion size={18} className="text-amber-500 shrink-0" />
+              <p className="text-[12px] text-slate-400">
+                {format("untestedTargetsCount", { count: untestedCount })}
               </p>
             </div>
           </div>

@@ -74,6 +74,7 @@ async def run_scan(url: str, use_tor: bool = False, auth_config: dict = None) ->
     yield _log("scan_started")
 
     browser = None
+    scan_failed = False  # Tarama ya da test motorlarından biri patlarsa True olur
 
     try:
         async with async_playwright() as pw:
@@ -438,7 +439,9 @@ async def run_scan(url: str, use_tor: bool = False, auth_config: dict = None) ->
                                             if it.get("param_source") == "login_form" and it.get("url") == login_url:
                                                 it["backend_url"] = captured_login_response_url
                                     except Exception as e:
-                                        logger.warning("Login response yakalanamadı (gerçek bilgiler): %s", str(e))
+                                        # Playwright'ın fill() hata metni yazılmaya çalışılan değeri
+                                        # (yani şifreyi) içerir; bu yüzden str(e) LOGLANMAZ.
+                                        logger.warning("Login response yakalanamadı (gerçek bilgiler): %s", type(e).__name__)
 
                                     await page.wait_for_timeout(2000)
                                     try:
@@ -1236,6 +1239,7 @@ async def run_scan(url: str, use_tor: bool = False, auth_config: dict = None) ->
                            tested=len(sqli_results),
                            confirmed=len(confirmed_vulns))
             except Exception as e:
+                scan_failed = True
                 logger.warning(f"Dispatcher hatasi: {e}")
                 yield _log("dispatcher_error", error=str(e))
 
@@ -1263,6 +1267,7 @@ async def run_scan(url: str, use_tor: bool = False, auth_config: dict = None) ->
                            tested=len(xss_results),
                            confirmed=len(confirmed_xss))
             except Exception as e:
+                scan_failed = True
                 logger.warning(f"XSS Dispatcher hatasi: {e}")
                 yield _log("xss_dispatcher_error", error=str(e))
             # <<< YENİ bloğun sonu
@@ -1270,6 +1275,7 @@ async def run_scan(url: str, use_tor: bool = False, auth_config: dict = None) ->
             yield _log("analysis_completed", total_crawled=pages_crawled)
 
     except Exception as e:
+        scan_failed = True
         logger.exception("Playwright hata aldı: %s", str(e))
         # Hata fırlat (Kullanıcının talep ettiği tam format)
         yield json.dumps({"type": "error", "key": "playwright_crashed", "error_msg": str(e)}, ensure_ascii=False)
@@ -1282,5 +1288,6 @@ async def run_scan(url: str, use_tor: bool = False, auth_config: dict = None) ->
             yield _log("chromium_closed")
 
     # Generator akışının (ws_scan döngüsünü bitirip 1000 ile kapatmasını sağlayacak) son durumu.
-    yield _status("completed")
+    # Hata alan tarama ASLA "completed" bildirmez.
+    yield _status("failed" if scan_failed else "completed")
     logger.info("Tarama döngüsü tamamlandı → %s", url)

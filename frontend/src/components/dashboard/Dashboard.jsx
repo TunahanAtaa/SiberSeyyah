@@ -12,6 +12,7 @@ import PreviewPanel from "./PreviewPanel";
 import AttackSurface from "./AttackSurface";
 import MetricsPanel from "./MetricsPanel";
 import Toast, { ToastContent } from "./Toast";
+import ErrorBoundary from "../ErrorBoundary";
 import { X } from "lucide-react";
 
 export default function Dashboard({
@@ -44,11 +45,7 @@ export default function Dashboard({
     }
   }, [isScanning, scanStatus]);
 
-  function handleSelectEndpoint(ep) {
-    if (window.__activateRepeater) {
-      window.__activateRepeater(ep);
-    }
-  }
+  const isAborted = scanStatus === "failed" || scanStatus === "disconnected";
 
   return (
     <>
@@ -58,26 +55,30 @@ export default function Dashboard({
       {/* 4-Panel Grid */}
       <div className="flex-1 mx-6 mt-5 mb-6 grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-5 min-h-0 relative z-10">
         {/* Panel 1: Terminal (Sol Üst) */}
-        <TerminalPanel logs={logs} t={t} format={format} />
+        <ErrorBoundary variant="panel">
+          <TerminalPanel logs={logs} t={t} format={format} />
+        </ErrorBoundary>
 
         {/* Panel 2: Browser Preview (Sağ Üst) */}
-        <PreviewPanel
-          screenshotSrc={screenshotSrc}
-          isScanning={isScanning}
-          scanStatus={scanStatus}
-          t={t}
-        />
+        <ErrorBoundary variant="panel">
+          <PreviewPanel
+            screenshotSrc={screenshotSrc}
+            isScanning={isScanning}
+            scanStatus={scanStatus}
+            t={t}
+          />
+        </ErrorBoundary>
 
         {/* Panel 3: Attack Surface (Sol Alt) */}
-        <AttackSurface
-          endpoints={endpoints}
-          rootUrl={targetUrl}
-          t={t}
-          onSelectEndpoint={handleSelectEndpoint}
-        />
+        {/* Repeater henüz tamamlanmadığı için onSelectEndpoint verilmiyor; satırlar tıklanamaz. */}
+        <ErrorBoundary variant="panel">
+          <AttackSurface endpoints={endpoints} rootUrl={targetUrl} t={t} />
+        </ErrorBoundary>
 
         {/* Panel 4: Metrics (Sağ Alt) */}
-        <MetricsPanel scanStatus={scanStatus} sqliResults={sqliResults} xssResults={xssResults} t={t} format={format} />
+        <ErrorBoundary variant="panel">
+          <MetricsPanel scanStatus={scanStatus} sqliResults={sqliResults} xssResults={xssResults} t={t} format={format} />
+        </ErrorBoundary>
       </div>
 
       {/* Toast & Notifications Stack (Sağ Alt) */}
@@ -150,8 +151,9 @@ export default function Dashboard({
               className="pointer-events-auto glass-panel p-4 flex items-start gap-4 w-96 shadow-2xl border border-slate-700/60 rounded-xl"
             >
               <ToastContent
-                title={t("scanCompletedTitle")}
-                body={t("scanCompletedBody")}
+                title={t(!isAborted ? "scanCompletedTitle" : scanStatus === "failed" ? "scanFailedTitle" : "scanDisconnectedTitle")}
+                body={t(!isAborted ? "scanCompletedBody" : scanStatus === "failed" ? "scanFailedBody" : "scanDisconnectedBody")}
+                isError={isAborted}
                 onClose={onToastClose}
               />
             </motion.div>
