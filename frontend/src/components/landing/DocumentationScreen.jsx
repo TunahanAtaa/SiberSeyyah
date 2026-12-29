@@ -62,17 +62,17 @@ const CONTENT = {
       <Heading id="gereksinimler" />
       <ul className="mb-6 list-inside list-disc space-y-2 text-base text-secondary">
         <li>Python 3.9+</li>
-        <li>Node.js 18+ (Frontend UI için)</li>
+        <li>Node.js 22+ (Frontend UI için)</li>
         <li>Playwright Browsers</li>
       </ul>
 
       <Heading id="hizli-kurulum" />
       <CodeBlock
-        code={`# Depoyu klonlayın\ngit clone https://github.com/SiberSeyyah/vuln_scanner.git\ncd vuln_scanner\n\n# Backend bağımlılıklarını kurun\npip install -r backend/requirements.txt\nplaywright install chromium\n\n# Sunucuyu başlatın\ncd backend\nuvicorn main:app --reload`}
+        code={`# Depoyu klonlayın\ngit clone https://github.com/TunahanAtaa/SiberSeyyah.git\ncd SiberSeyyah\n\n# Backend bağımlılıklarını kurun\npip install -r backend/requirements.txt\nplaywright install chromium\n\n# Sunucuyu başlatın\ncd backend\nuvicorn main:app --reload`}
       />
 
       <Callout type="warning" title="Yetkilendirme Gerekli (Auth)">
-        SiberSeyyah, giriş gerektiren panelleri taramak için oturum açma yeteneğine sahiptir. Tarama başlatırken <code>--auth-username</code> argümanını kullanmayı unutmayın.
+        SiberSeyyah, giriş gerektiren sayfaları da tarayabilir. Tarama ekranındaki <strong>Ayarlar &rarr; Kimlikli Tarama</strong> bölümünden kullanıcı adı ve şifre girin; bu bilgiler yalnızca o tarama için kullanılır.
       </Callout>
     </div>
   ),
@@ -90,11 +90,11 @@ const CONTENT = {
 
       <CodeBlock
         language="python"
-        code={`# core/scanner.py - Playwright Entegrasyonu\nasync with async_playwright() as p:\n    browser = await p.chromium.launch(headless=True)\n    page = await browser.new_page()\n    \n    await page.goto(target_url, wait_until="networkidle")\n    \n    # Dinamik formları tespit et\n    forms = await page.evaluate('''() => {\n        return Array.from(document.forms).map(f => ({\n            action: f.action, method: f.method, \n            inputs: Array.from(f.elements).map(e => e.name)\n        }));\n    }''')`}
+        code={`# core/scanner.py - Playwright Entegrasyonu\nasync with async_playwright() as p:\n    browser = await p.chromium.launch(headless=True)\n    page = await browser.new_page()\n    \n    await page.goto(target_url, wait_until="domcontentloaded")\n    \n    # Dinamik formları tespit et\n    forms = await page.evaluate('''() => {\n        return Array.from(document.forms).map(f => ({\n            action: f.action, method: f.method, \n            inputs: Array.from(f.elements).map(e => e.name)\n        }));\n    }''')`}
       />
 
-      <Callout type="info" title="Network Idle Beklemesi">
-        SiberSeyyah, DOM analizi yapmadan önce <code>networkidle</code> modunu kullanarak arka plandaki tüm XHR/Fetch isteklerinin tamamlanmasını bekler. Bu, %100 kapsama oranı sağlar.
+      <Callout type="info" title="Dinamik İçerik">
+        Sayfalar JavaScript ile oluşturulduğundan analiz, DOM yüklendikten sonra yapılır. Böylece sunucudan gelen ham HTML'de görünmeyen, çalışma anında eklenen bağlantı ve formlar da taramaya girebilir.
       </Callout>
     </div>
   ),
@@ -125,44 +125,42 @@ const CONTENT = {
     <div className="animate-fade-in">
       <h1 className="mb-4 text-xl font-bold text-fg">SQLi & XSS Tespit Modülleri</h1>
       <p className="mb-6 text-base text-secondary">
-        SiberSeyyah, gelişmiş XSS ve SQL Injection vektörleri kullanarak formları ve URL parametrelerini zehirler. Yanıt süresi, hata kodları ve DOM analizleri ile zafiyetleri kesinleştirir.
+        SiberSeyyah, keşfedilen form alanlarını ve URL parametrelerini aktif payload'larla test eder. Bir zafiyeti yalnızca somut bir kanıt ürettiğinde raporlar: enjekte edilen işaretin cevapta görünmesi, cevap gövdesindeki SQL hata imzası ya da tarayıcıda gerçekten çalışan JavaScript.
       </p>
 
-      <Heading id="time-based-blind-sqli" />
-      <p className="mb-6 text-base text-secondary">
-        Veritabanından hata dönmese bile, SiberSeyyah <code>SLEEP()</code> veya <code>WAITFOR DELAY</code> payload'larını gönderir ve yanıt süresindeki sapmaları (statik bir eşik değeri ile) analiz eder.
-      </p>
-
-      <CodeBlock
-        language="json"
-        code={`[\n  "1' OR SLEEP(5)--",\n  "1'; WAITFOR DELAY '0:0:5'--",\n  "1' AND (SELECT * FROM (SELECT(SLEEP(5)))a)--"\n]`}
-      />
-
-      <Callout type="success" title="Yanlış Pozitif Engelleme (False Positive Reduction)">
-        Sistem, gecikmenin ağ dalgalanmasından (network jitter) mı yoksa veritabanından mı kaynaklandığını doğrulamak için şüpheli tespitlerde çapraz doğrulama (cross-validation) yapar.
+      <Heading id="tespit-yontemleri" />
+      <ul className="mb-6 list-inside list-disc space-y-2 text-base text-secondary">
+        <li><strong>SQL Injection:</strong> hata tabanlı (error-based), mantıksal (boolean-based), UNION tabanlı ve giriş formunda kimlik doğrulama atlatma (auth-bypass).</li>
+        <li><strong>XSS:</strong> forma yazılan kodun aynı oturumda çalışması (reflected), temiz bir oturumda kalıcı çalışması (stored) ve adresteki (sorgu veya # sonrası) değerin sayfa yüklenirken çalışması (DOM tabanlı).</li>
+      </ul>
+      <Callout type="info" title="Kapsam">
+        Zaman tabanlı kör (time-based blind) SQLi şu an kapsam dışıdır. Tespitler, yanıt süresine değil, cevabın içeriğine ve tarayıcıda çalışan koda dayanır.
       </Callout>
+
+      <Heading id="dogrulama" />
+      <p className="mb-6 text-base text-secondary">
+        Her denemede rastgele bir işaretleyici (marker) kullanılır; bu işaret cevapta veya DOM'da gerçekten görünmeden bulgu raporlanmaz. Doğrulanan her bulguya önem seviyesi (Kritik / Yüksek / Orta) atanır. Sayısal bir CVSS skoru üretilmez.
+      </p>
     </div>
   ),
   "auth-tor": (
     <div className="animate-fade-in">
       <h1 className="mb-4 text-xl font-bold text-fg">Auth & Tor Desteği</h1>
       <p className="mb-6 text-base text-secondary">
-        Kurumsal uygulamalar genellikle güvenlik duvarları arkasındadır veya aktif bir oturum gerektirir. SiberSeyyah, tarama öncesi giriş yapabilir ve IP gizliliği için Tor ağını kullanabilir.
+        Bazı uygulamalar yalnızca giriş yaptıktan sonra erişilebilen sayfalar içerir. SiberSeyyah tarama öncesi oturum açabilir; ayrıca isteğe bağlı olarak tarayıcı trafiğini Tor üzerinden gönderebilir.
       </p>
 
       <Heading id="otomatik-kimlik-dogrulama" />
       <p className="mb-6 text-base text-secondary">
-        Tarama konfigürasyonunda kimlik bilgileri sağlandığında, SiberSeyyah giriş sayfasını otomatik bulur, formları doldurur ve oturum çerezlerini (Cookies/JWT) tarama oturumuna dahil eder.
+        Tarama ekranındaki <strong>Ayarlar &rarr; Kimlikli Tarama</strong> bölümüne kullanıcı adı ve şifre girdiğinizde SiberSeyyah, yaygın giriş yollarını (<code>/login</code>, <code>/signin</code>, <code>/#/login</code> &hellip;) ya da belirttiğiniz <strong>Login Yolu</strong>'nu deneyerek giriş formunu bulur, doldurur ve açılan oturumu (çerez/JWT) sonraki testlerde kullanır. Bu bilgiler yalnızca o tarama için kullanılır, sunucuda saklanmaz.
       </p>
 
-      <CodeBlock
-        language="bash"
-        code={`siberseyyah run \\\n  --target https://app.example.com \\\n  --auth-login-url https://app.example.com/login \\\n  --auth-username admin@corp.com \\\n  --auth-password 'SuperSecret123!'`}
-      />
-
       <Heading id="tor-proxy" />
+      <p className="mb-6 text-base text-secondary">
+        Tor Modu açıkken tarayıcı trafiği, yerelde çalışan bir Tor SOCKS5 servisine (<code>127.0.0.1:9050</code>) yönlendirilir. Bu modun çalışması için makinenizde Tor'un kurulu ve çalışıyor olması gerekir.
+      </p>
       <Callout type="warning" title="Yasal Uyarı">
-        Tor ağı üzerinden tarama yapmak, hedef sistemdeki IPS/IDS güvenlik duvarlarını atlatmanızı sağlayabilir. Sadece yetkili olduğunuz sistemlerde kullanın.
+        Tarama, hedefe gerçek istekler gönderir. Yalnızca sahibi olduğunuz ya da test izni aldığınız sistemlerde kullanın. Tor, yerel (localhost) hedefler için uygun değildir.
       </Callout>
     </div>
   ),

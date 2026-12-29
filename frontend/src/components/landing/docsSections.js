@@ -30,7 +30,7 @@ export const SECTIONS = [
     id: "vulnerability-modules",
     title: "SQLi & XSS Modülleri",
     icon: ShieldAlert,
-    headings: { "time-based-blind-sqli": "Time-Based Blind SQLi Tespit Mantığı" },
+    headings: { "tespit-yontemleri": "Tespit Yöntemleri", dogrulama: "Bulgu Doğrulama" },
   },
   {
     id: "auth-tor",

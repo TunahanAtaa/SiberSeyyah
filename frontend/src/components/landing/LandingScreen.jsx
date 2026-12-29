@@ -259,18 +259,18 @@ const THREAT_NODES_DATA = [
   { text: "SQLi Error-Based", x: 10, y: 15, durX: 30, durY: 35, delay: 0 },
   { text: "Reflected XSS", x: 75, y: 10, durX: 32, durY: 28, delay: 1 },
   { text: "DOM-XSS", x: 85, y: 55, durX: 28, durY: 30, delay: 2 },
-  { text: "Time-Based Blind", x: 15, y: 70, durX: 35, durY: 32, delay: 3 },
-  { text: "Payload Sanitization", x: 60, y: 85, durX: 31, durY: 34, delay: 4 },
+  { text: "UNION-Based SQLi", x: 15, y: 70, durX: 35, durY: 32, delay: 3 },
+  { text: "Stored XSS", x: 60, y: 85, durX: 31, durY: 34, delay: 4 },
   { text: "SQL Injection", x: 5, y: 45, durX: 29, durY: 31, delay: 5 },
-  { text: "Zero-Day Discovery", x: 70, y: 35, durX: 33, durY: 29, delay: 6 },
-  { text: "SSRF Vulnerability", x: 40, y: 20, durX: 40, durY: 38, delay: 2 },
-  { text: "Broken Auth", x: 25, y: 85, durX: 38, durY: 42, delay: 4 },
-  { text: "IDOR Exploit", x: 80, y: 75, durX: 35, durY: 36, delay: 1 },
-  { text: "LFI / RCE", x: 45, y: 60, durX: 45, durY: 40, delay: 3 },
-  { text: "CSRF Token", x: 30, y: 40, durX: 28, durY: 25, delay: 0 },
-  { text: "CORS Misconfig", x: 90, y: 25, durX: 34, durY: 33, delay: 5 },
-  { text: "JWT Abuse", x: 50, y: 10, durX: 36, durY: 30, delay: 2 },
-  { text: "Rate Limit Bypass", x: 55, y: 75, durX: 39, durY: 35, delay: 4 }
+  { text: "Auth Bypass", x: 70, y: 35, durX: 33, durY: 29, delay: 6 },
+  { text: "Boolean-Based SQLi", x: 40, y: 20, durX: 40, durY: 38, delay: 2 },
+  { text: "Attack Surface", x: 25, y: 85, durX: 38, durY: 42, delay: 4 },
+  { text: "Form Discovery", x: 80, y: 75, durX: 35, durY: 36, delay: 1 },
+  { text: "Parameter Fuzzing", x: 45, y: 60, durX: 45, durY: 40, delay: 3 },
+  { text: "Headless Chromium", x: 30, y: 40, durX: 28, durY: 25, delay: 0 },
+  { text: "Severity Levels", x: 90, y: 25, durX: 34, durY: 33, delay: 5 },
+  { text: "Endpoint Crawl", x: 50, y: 10, durX: 36, durY: 30, delay: 2 },
+  { text: "Live Evidence", x: 55, y: 75, durX: 39, durY: 35, delay: 4 }
 ];
 
 const ThreatNode = ({ text, x, y, durX, durY, delay }) => (
