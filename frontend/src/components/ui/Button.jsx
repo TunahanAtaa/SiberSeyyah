@@ -10,7 +10,7 @@ import { Link } from "react-router";
 import cx from "../../utils/cx";
 
 const VARIANTS = {
-  primary: "bg-accent text-on-accent hover:bg-accent-hover",
+  primary: "bg-accent text-on-accent shadow-sm hover:bg-accent-hover hover:shadow",
   secondary: "border border-control bg-inset text-fg hover:bg-line",
   danger: "border border-critical text-critical hover:bg-critical/10",
   ghost: "text-secondary hover:bg-inset hover:text-fg",
@@ -37,7 +37,8 @@ export default function Button({
     <Tag
       {...(to ? { to } : { type: "button" })}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors",
+        "inline-flex items-center justify-center gap-2 rounded-md font-semibold",
+        "transition duration-micro ease-standard active:scale-[0.97]",
         "disabled:pointer-events-none disabled:opacity-50",
         VARIANTS[variant],
         SIZES[size],

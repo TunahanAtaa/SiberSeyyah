@@ -26,7 +26,7 @@ import { buildFindingItems } from "../../utils/findings";
 import { FINDINGS_ID, CONTEXT_ID, TERMINAL_ID } from "./regions";
 
 const MOBILE_TABS_ID = "mobile";
-const MOBILE_FRAME = "h-full overflow-hidden rounded-lg border border-line bg-inset";
+const MOBILE_FRAME = "h-full overflow-hidden rounded-lg border border-line bg-inset shadow-panel animate-fade-in";
 
 export default function Dashboard({
   isDesktop,

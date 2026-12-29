@@ -84,7 +84,7 @@ export function StatusBadge({ tone = "neutral", children }) {
     <span className={cx(BASE, STATUS_TONES[tone])}>
       <span
         aria-hidden="true"
-        className={cx("h-2 w-2 rounded-full bg-current", tone === "active" && "animate-pulse")}
+        className={cx("h-2 w-2 rounded-full bg-current", tone === "active" && "animate-pulse-soft")}
       />
       {children}
     </span>

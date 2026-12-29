@@ -6,13 +6,16 @@
  */
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Activity, Search, ShieldCheck } from "lucide-react";
 import { SeverityBadge, UntestedBadge } from "../ui/Badge";
+import AnimatedCount from "../ui/AnimatedCount";
 import Button from "../ui/Button";
 import EmptyState from "../ui/EmptyState";
 import Panel from "../ui/Panel";
 import Tabs, { TabPanel } from "../ui/Tabs";
 import useRovingList from "../../hooks/useRovingList";
+import { rowMotion } from "../../motion";
 import cx from "../../utils/cx";
 import { getMethodLabel, getTargetPath, LEVELS } from "../../utils/findings";
 
@@ -50,7 +53,7 @@ function LevelFilters({ counts, active, onChange, t, format }) {
             ) : (
               <>
                 <SeverityBadge severity={level} t={t} />
-                <span className="font-mono text-sm text-fg">{counts[level]}</span>
+                <AnimatedCount value={counts[level]} className="font-mono text-sm text-fg" />
               </>
             )}
           </button>
@@ -64,7 +67,7 @@ function FindingRow({ item, selected, onSelect, rowProps, t }) {
   const { target } = item.result;
   const path = getTargetPath(target.url);
   return (
-    <li className="animate-fade-in">
+    <motion.li {...rowMotion}>
       <button
         type="button"
         aria-pressed={selected}
@@ -81,7 +84,7 @@ function FindingRow({ item, selected, onSelect, rowProps, t }) {
         <span className="order-last min-w-0 basis-full truncate font-mono text-fg lg:order-none lg:flex-1 lg:basis-0" title={path}>{path}</span>
         <span className="min-w-0 flex-1 truncate font-mono text-secondary lg:w-28 lg:flex-none" title={target.param_name}>{target.param_name}</span>
       </button>
-    </li>
+    </motion.li>
   );
 }
 
@@ -202,9 +205,11 @@ export default function FindingsPanel({ items, totalTargets, scanStatus, progres
             <>
               <p id="findings-keys" className="sr-only">{t("findingsKeyHint")}</p>
               <ul aria-describedby="findings-keys" onKeyDown={handleListKeyDown}>
-                {visible.map((item) => (
-                  <FindingRow key={item.id} item={item} selected={item.id === selectedId} onSelect={onSelect} rowProps={getRowProps(item.id)} t={t} />
-                ))}
+                <AnimatePresence initial={false}>
+                  {visible.map((item) => (
+                    <FindingRow key={item.id} item={item} selected={item.id === selectedId} onSelect={onSelect} rowProps={getRowProps(item.id)} t={t} />
+                  ))}
+                </AnimatePresence>
               </ul>
               {isCompleted && safeCount > 0 && (
                 <p className="flex items-center gap-2 px-3 pt-3 text-xs text-secondary">

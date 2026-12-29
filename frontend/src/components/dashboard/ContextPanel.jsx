@@ -51,7 +51,8 @@ export default function ContextPanel({
       onKeyDown={handleKeyDown}
       aria-label={t("contextPanel")}
       className={cx(
-        "flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-surface",
+        "flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-panel",
+        isScanning && "panel-glow",
         isExpanded && "panel-expanded"
       )}
     >
@@ -81,9 +82,12 @@ export default function ContextPanel({
       </div>
 
       <TabPanel id={TABS_ID} active={active} className="min-h-0 flex-1 overflow-y-auto bg-inset">
-        {active === "detail" && <FindingDetail key={selectedItem.id} item={selectedItem} focusRequest={focusRequest} t={t} />}
-        {active === "surface" && <AttackSurface endpoints={endpoints} rootUrl={rootUrl} t={t} format={format} />}
-        {active === "preview" && <PreviewTab screenshotSrc={screenshotSrc} isScanning={isScanning} t={t} />}
+        {/* Sekme değişince içerik yumuşak girer (anlık değil) */}
+        <div key={active} className="h-full animate-fade-in">
+          {active === "detail" && <FindingDetail key={selectedItem.id} item={selectedItem} focusRequest={focusRequest} t={t} />}
+          {active === "surface" && <AttackSurface endpoints={endpoints} rootUrl={rootUrl} t={t} format={format} />}
+          {active === "preview" && <PreviewTab screenshotSrc={screenshotSrc} isScanning={isScanning} t={t} />}
+        </div>
       </TabPanel>
     </section>
   );

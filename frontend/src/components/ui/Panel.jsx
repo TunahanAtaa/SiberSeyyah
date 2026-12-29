@@ -13,7 +13,7 @@ export default function Panel({ icon: Icon, title, actions, className, children,
     <section
       aria-labelledby={titleId}
       {...props}
-      className={cx("flex flex-col overflow-hidden rounded-lg border border-line bg-surface", className)}
+      className={cx("flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-panel", className)}
     >
       <div className="flex min-h-12 shrink-0 items-center justify-between gap-4 border-b border-line px-4 py-2">
         <h2 id={titleId} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-secondary">

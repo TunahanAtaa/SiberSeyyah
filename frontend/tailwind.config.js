@@ -60,9 +60,25 @@ export default {
         sans: ["Inter", "sans-serif"],
         mono: ["JetBrains Mono", "monospace"],
       },
+      // Hareket token'ları — motion.js ile aynı değerler.
+      transitionDuration: {
+        micro: "130ms",
+        base: "220ms",
+      },
+      transitionTimingFunction: {
+        standard: "cubic-bezier(0.4, 0, 0.2, 1)",
+        out: "cubic-bezier(0.16, 1, 0.3, 1)",
+      },
+      boxShadow: {
+        panel: "0 1px 2px rgb(0 0 0 / 0.16), 0 10px 28px -20px rgb(0 0 0 / 0.55)",
+      },
       animation: {
         "scan-line": "scan 2.5s linear infinite",
         "fade-in": "fade-in 150ms ease-out",
+        "fade-up": "fade-up 220ms cubic-bezier(0.16, 1, 0.3, 1) both",
+        "pulse-soft": "pulse-soft 1.8s ease-in-out infinite",
+        pop: "pop 220ms cubic-bezier(0.16, 1, 0.3, 1)",
+        shimmer: "shimmer 1.4s ease-in-out infinite",
       },
       keyframes: {
         scan: {
@@ -72,6 +88,23 @@ export default {
         "fade-in": {
           from: { opacity: "0" },
           to: { opacity: "1" },
+        },
+        "fade-up": {
+          from: { opacity: "0", transform: "translateY(6px)" },
+          to: { opacity: "1", transform: "none" },
+        },
+        "pulse-soft": {
+          "0%, 100%": { opacity: "1", transform: "scale(1)" },
+          "50%": { opacity: "0.55", transform: "scale(0.82)" },
+        },
+        pop: {
+          "0%": { transform: "scale(1)" },
+          "45%": { transform: "scale(1.22)" },
+          "100%": { transform: "scale(1)" },
+        },
+        shimmer: {
+          "0%": { backgroundPosition: "200% 0" },
+          "100%": { backgroundPosition: "-200% 0" },
         },
       },
     },

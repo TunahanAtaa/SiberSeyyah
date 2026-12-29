@@ -7,10 +7,12 @@
  */
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, ChevronDown } from "lucide-react";
 import Button from "../ui/Button";
 import Tabs, { TabPanel } from "../ui/Tabs";
 import cx from "../../utils/cx";
+import { DUR, EASE } from "../../motion";
 import { classifyLog } from "../../utils/logLines";
 
 const OPEN_KEY = "siberseyyah-terminal-open";
@@ -77,7 +79,7 @@ export default function TerminalPanel({ id, logs, fill = false, t, format }) {
       tabIndex={-1}
       aria-label={t("terminal")}
       className={cx(
-        "relative flex flex-col overflow-hidden rounded-lg border border-line bg-surface",
+        "relative flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-panel",
         fill ? "h-full" : "mx-6 mb-4 mt-3 shrink-0"
       )}
     >
@@ -127,7 +129,7 @@ export default function TerminalPanel({ id, logs, fill = false, t, format }) {
             <div
               key={i}
               className={cx(
-                "mb-1 flex items-start gap-2",
+                "mb-1 flex items-start gap-2 animate-fade-in",
                 tone === "confirmed" && "border-l-2 border-critical bg-critical/10 py-1 pl-2"
               )}
             >
@@ -138,19 +140,29 @@ export default function TerminalPanel({ id, logs, fill = false, t, format }) {
         </TabPanel>
       )}
 
-      {open && !following && (
-        <Button
-          size="sm"
-          icon={ArrowDown}
-          onClick={() => {
-            setFollowing(true);
-            scrollRef.current.focus();
-          }}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-xl"
-        >
-          {t("scrollToBottom")}
-        </Button>
-      )}
+      <AnimatePresence>
+        {open && !following && (
+          <motion.div
+            initial={{ opacity: 0, y: 6, x: "-50%" }}
+            animate={{ opacity: 1, y: 0, x: "-50%" }}
+            exit={{ opacity: 0, y: 6, x: "-50%" }}
+            transition={{ duration: DUR.micro, ease: EASE.out }}
+            className="absolute bottom-3 left-1/2"
+          >
+            <Button
+              size="sm"
+              icon={ArrowDown}
+              onClick={() => {
+                setFollowing(true);
+                scrollRef.current.focus();
+              }}
+              className="shadow-xl"
+            >
+              {t("scrollToBottom")}
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
