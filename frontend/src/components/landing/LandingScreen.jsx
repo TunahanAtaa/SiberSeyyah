@@ -8,18 +8,20 @@ import { useState, useRef, useEffect } from "react";
 import { Play, Terminal, Target, Network, FileText, ChevronRight, BookOpen, Sun, Moon, Layout, Languages } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import logoUrl from "../../assets/logo.png";
-import imgDashboardCompleted from "../../assets/dashboard-complated.png";
-import imgBrowserPreview from "../../assets/browser-preview.png";
-import imgAttackSurface from "../../assets/attack-surface.png";
-import imgVulnReport from "../../assets/vuln-report.png";
+import imgConsole from "../../assets/landing/console.webp";
+import imgPreview from "../../assets/landing/preview.webp";
+import imgSurfaceMap from "../../assets/landing/surface-map.webp";
+import imgFindingDetail from "../../assets/landing/finding-detail.webp";
+import imgSettings from "../../assets/landing/settings.webp";
 import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
+import useMediaQuery, { DESKTOP } from "../../hooks/useMediaQuery";
 import cx from "../../utils/cx";
-import DocumentationScreen from "./DocumentationScreen";
 
 function StickyFeatureShowcase({ t }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const showcaseRef = useRef(null);
+  const isDesktop = useMediaQuery(DESKTOP); // görsel, menünün yanındayken seçime göre kayar
   const lastScrollTime = useRef(0);
 
   const features = [
@@ -27,25 +29,25 @@ function StickyFeatureShowcase({ t }) {
       title: t("showcaseItem1Title"),
       description: t("showcaseItem1Desc"),
       icon: Layout,
-      image: imgBrowserPreview
+      image: imgPreview
     },
     {
       title: t("showcaseItem2Title"),
       description: t("showcaseItem2Desc"),
       icon: Network,
-      image: imgAttackSurface
+      image: imgSurfaceMap
     },
     {
       title: t("showcaseItem3Title"),
       description: t("showcaseItem3Desc"),
       icon: FileText,
-      image: imgVulnReport
+      image: imgFindingDetail
     },
     {
       title: t("showcaseItem4Title"),
       description: t("showcaseItem4Desc"),
       icon: Target,
-      image: imgDashboardCompleted
+      image: imgSettings
     }
   ];
 
@@ -78,7 +80,7 @@ function StickyFeatureShowcase({ t }) {
   }, [activeIndex, features.length]);
 
   return (
-    <section className="relative mx-auto mb-40 w-full max-w-[1600px] px-6 lg:px-12">
+    <section className="relative mx-auto mb-40 w-full max-w-[1600px] md:px-6 lg:px-12">
       <div className="mb-16 w-full text-center">
         <h2 className="mb-6 text-xl font-bold text-fg md:text-2xl">{t("showcaseTitle")}</h2>
         <p className="mx-auto max-w-2xl text-base text-secondary">{t("showcaseSubtitle")}</p>
@@ -126,7 +128,7 @@ function StickyFeatureShowcase({ t }) {
 
         {/* Right Column - Visual Stage */}
         <motion.div
-          animate={{ y: Math.max(activeIndex, 0) * 115 }}
+          animate={{ y: isDesktop ? Math.max(activeIndex, 0) * 115 : 0 }}
           transition={{ type: "spring", stiffness: 110, damping: 20 }}
           className="col-span-12 h-auto w-full overflow-hidden rounded-lg border border-line bg-inset shadow-2xl lg:col-span-8"
         >
@@ -146,12 +148,7 @@ function StickyFeatureShowcase({ t }) {
       </div>
 
       {/* Mobile Layout - Accordion */}
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 md:hidden">
-        <div className="mb-8 w-full text-center">
-          <h2 className="mb-4 text-xl font-bold text-fg">{t("showcaseTitle")}</h2>
-          <p className="mx-auto max-w-2xl text-base text-secondary">{t("showcaseSubtitle")}</p>
-        </div>
-
+      <div className="flex flex-col gap-4 md:hidden">
         {features.map((feature, idx) => {
           const active = activeIndex === idx;
           return (
@@ -187,7 +184,7 @@ function StickyFeatureShowcase({ t }) {
                       <img
                         src={feature.image}
                         alt={feature.title}
-                        className="h-[300px] w-full rounded-md border border-line object-cover object-top"
+                        className="h-auto w-full rounded-md border border-line"
                       />
                     </div>
                   </motion.div>
@@ -334,7 +331,6 @@ const ARCH_FEATURES = [
 ];
 
 export default function LandingScreen({ onStart, theme, onToggleTheme, t, lang, onToggleLanguage }) {
-  const [currentView, setCurrentView] = useState("landing");
   const [hiding, setHiding] = useState(false);
   const reducedMotion = useReducedMotion();
   const [mousePos, setMousePos] = useState({ x: 500, y: 250 }); // mockup'ın düz durduğu nokta
@@ -350,14 +346,10 @@ export default function LandingScreen({ onStart, theme, onToggleTheme, t, lang, 
     setTimeout(onStart, 400); // geçiş süresiyle aynı
   }
 
-  if (currentView === "docs") {
-    return <DocumentationScreen onBack={() => setCurrentView("landing")} onStart={onStart} />;
-  }
-
   return (
     <div
       className={cx(
-        "min-h-screen w-full transition-[opacity,transform] duration-[400ms] ease-in-out",
+        "min-h-screen w-full overflow-x-clip transition-[opacity,transform] duration-[400ms] ease-in-out",
         hiding ? "pointer-events-none scale-95 opacity-0" : "scale-100 opacity-100"
       )}
     >
@@ -365,15 +357,15 @@ export default function LandingScreen({ onStart, theme, onToggleTheme, t, lang, 
 
       {/* -- Header -- */}
       <header className="sticky top-0 z-50 w-full border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-4">
-            <img src={logoUrl} alt="" className="h-20 w-20 object-contain md:h-24 md:w-24" />
-            <span className="hidden text-lg font-bold text-fg min-[480px]:inline md:text-xl">SiberSeyyah</span>
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 sm:px-6 sm:py-4">
+          <div className="flex items-center gap-2 sm:gap-4">
+            <img src={logoUrl} alt="SiberSeyyah" className="h-12 w-12 object-contain sm:h-16 sm:w-16 lg:h-24 lg:w-24" />
+            <span className="hidden text-base font-bold text-fg min-[380px]:inline sm:text-lg lg:text-xl">SiberSeyyah</span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <Button variant="ghost" icon={BookOpen} className="hidden sm:inline-flex" onClick={() => setCurrentView("docs")}>
-              {t("documentation")}
+            <Button variant="ghost" icon={BookOpen} className="px-3" to="/docs" aria-label={t("documentation")}>
+              <span className="hidden lg:inline">{t("documentation")}</span>
             </Button>
             <IconButton icon={theme === "dark" ? Sun : Moon} label={t("changeTheme")} onClick={onToggleTheme} />
             <Button
@@ -386,7 +378,7 @@ export default function LandingScreen({ onStart, theme, onToggleTheme, t, lang, 
             >
               {lang.toUpperCase()}
             </Button>
-            <Button variant="primary" onClick={handleStart}>
+            <Button variant="primary" className="hidden whitespace-nowrap sm:inline-flex" onClick={handleStart}>
               {t("enterLab")}
               <ChevronRight size={16} aria-hidden="true" className="shrink-0" />
             </Button>
@@ -394,7 +386,7 @@ export default function LandingScreen({ onStart, theme, onToggleTheme, t, lang, 
         </div>
       </header>
 
-      <main className="relative mx-auto max-w-7xl px-6 py-12 md:py-24">
+      <main className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-24">
         {/* -- Hero Section -- */}
         <motion.section
           className="mb-24 flex flex-col items-center text-center"
@@ -459,12 +451,12 @@ export default function LandingScreen({ onStart, theme, onToggleTheme, t, lang, 
                 dashboard.dast
               </div>
             </div>
-            <img src={imgDashboardCompleted} alt="SiberSeyyah Dashboard" className="h-auto w-full object-cover" />
+            <img src={imgConsole} alt="SiberSeyyah Dashboard" className="h-auto w-full object-cover" />
           </div>
         </motion.section>
 
         {/* -- Orbital Features Layout -- */}
-        <section id="architecture" className="relative mx-auto mb-40 max-w-5xl scroll-mt-32 px-6">
+        <section id="architecture" className="relative mx-auto mb-40 max-w-5xl scroll-mt-32 md:px-6">
           <div
             aria-hidden="true"
             className="absolute bottom-0 left-1/2 top-0 hidden w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-line to-transparent md:block"

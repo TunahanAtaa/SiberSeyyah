@@ -139,7 +139,7 @@
   /* Tam ekran panel */
   .panel-expanded {
     position: absolute !important;
-    inset: 24px !important;
+    inset: 0 !important;
     z-index: 40 !important;
   }
 
@@ -152,8 +152,23 @@
     @apply mr-0 h-dvh max-h-none max-w-md rounded-none border-y-0 border-r-0;
   }
 
+  .dialog-fullscreen {
+    @apply m-0 h-dvh max-h-none w-screen max-w-none rounded-none border-0;
+  }
+
   .dialog::backdrop {
     background: rgb(4 7 13 / 0.6);
+  }
+}
+
+/* Dokunmatik: iOS 16px altındaki alanda sayfayı büyütür; sekmeler parmağa göre */
+@media (pointer: coarse) {
+  .field {
+    font-size: 16px;
+  }
+
+  [role="tab"] {
+    min-height: 32px;
   }
 }
 

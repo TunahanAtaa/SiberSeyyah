@@ -72,14 +72,14 @@ function FindingRow({ item, selected, onSelect, rowProps, t }) {
         onClick={(e) => onSelect(item.id, e.detail === 0)}
         {...rowProps}
         className={cx(
-          "flex h-9 w-full items-center gap-3 border-b border-l-2 border-b-line px-3 text-left text-xs transition-colors -outline-offset-2",
+          "flex w-full flex-wrap items-center gap-x-3 gap-y-1 py-2 lg:h-9 lg:flex-nowrap lg:py-0 border-b border-l-2 border-b-line px-3 text-left text-xs transition-colors -outline-offset-2",
           selected ? "border-l-accent bg-line" : "border-l-transparent hover:bg-surface"
         )}
       >
         <span className="w-32 shrink-0"><LevelBadge level={item.level} t={t} /></span>
         <span className="w-9 shrink-0 font-semibold text-secondary">{CATEGORY_LABELS[item.category]}</span>
-        <span className="min-w-0 flex-1 truncate font-mono text-fg" title={path}>{path}</span>
-        <span className="w-28 shrink-0 truncate font-mono text-secondary" title={target.param_name}>{target.param_name}</span>
+        <span className="order-last min-w-0 basis-full truncate font-mono text-fg lg:order-none lg:flex-1 lg:basis-0" title={path}>{path}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-secondary lg:w-28 lg:flex-none" title={target.param_name}>{target.param_name}</span>
       </button>
     </li>
   );
@@ -92,7 +92,7 @@ function matchesQuery(item, query, t) {
     .some((text) => text && String(text).toLowerCase().includes(query));
 }
 
-export default function FindingsPanel({ items, totalTargets, scanStatus, progress, selectedId, onSelect, onClearSelection, id, t, format }) {
+export default function FindingsPanel({ items, totalTargets, scanStatus, progress, selectedId, onSelect, onClearSelection, id, className, t, format }) {
   const [level, setLevel] = useState(null);
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
@@ -155,67 +155,70 @@ export default function FindingsPanel({ items, totalTargets, scanStatus, progres
       tabIndex={-1}
       icon={Activity}
       title={t("findingsTitle")}
-      className="min-h-0"
+      className={cx("min-h-0", className)}
       actions={
         isCompleted && totalTargets > 0 && (
-          <span className="font-mono text-xs text-muted">
+          <span className="text-right font-mono text-xs text-muted">
             {format("metricsSummary", { total: testedCount, vulns: vulnCount, safe: safeCount })}
             {untestedCount > 0 && ` · ${format("untestedSummary", { count: untestedCount })}`}
           </span>
         )
       }
     >
-      <div className="flex shrink-0 flex-col gap-3 border-b border-line p-3">
-        <LevelFilters counts={counts} active={level} onChange={setLevel} t={t} format={format} />
-        <div className="flex items-center gap-3">
-          <Tabs
-            id={TABS_ID}
-            label={t("filterCategory")}
-            active={category}
-            onChange={setCategory}
-            tabs={[
-              { id: "all", label: t("filterAll") },
-              { id: "sqli", label: "SQLi" },
-              { id: "xss", label: "XSS" },
-            ]}
-          />
-          <div className="relative min-w-0 flex-1">
-            <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-2 text-muted" />
-            <input
-              type="search"
-              className="field h-8 pl-10"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t("searchFindings")}
-              aria-label={t("searchFindings")}
+      {/* Mobilde filtreler de listeyle birlikte kayar: kısa ekranda liste sıkışmasın */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
+        <div className="flex shrink-0 flex-col gap-3 border-b border-line p-3">
+          <LevelFilters counts={counts} active={level} onChange={setLevel} t={t} format={format} />
+          <div className="flex items-center gap-3">
+            <Tabs
+              id={TABS_ID}
+              label={t("filterCategory")}
+              active={category}
+              onChange={setCategory}
+              tabs={[
+                { id: "all", label: t("filterAll") },
+                { id: "sqli", label: "SQLi" },
+                { id: "xss", label: "XSS" },
+              ]}
             />
+            <div className="relative min-w-0 flex-1">
+              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-2 text-muted" />
+              <input
+                type="search"
+                className="field h-8 pl-10"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t("searchFindings")}
+                aria-label={t("searchFindings")}
+              />
+            </div>
           </div>
         </div>
-      </div>
 
-      <TabPanel id={TABS_ID} active={category} className="min-h-0 flex-1 overflow-y-auto bg-inset">
-        {visible.length === 0 ? (
-          renderEmpty()
-        ) : (
-          <>
-            <p id="findings-keys" className="sr-only">{t("findingsKeyHint")}</p>
-            <ul aria-describedby="findings-keys" onKeyDown={handleListKeyDown}>
-              {visible.map((item) => (
-                <FindingRow key={item.id} item={item} selected={item.id === selectedId} onSelect={onSelect} rowProps={getRowProps(item.id)} t={t} />
-              ))}
-            </ul>
-            {isCompleted && safeCount > 0 && (
-              <p className="flex items-center gap-2 px-3 pt-3 text-xs text-secondary">
-                <ShieldCheck size={16} aria-hidden="true" className="shrink-0 text-success" />
-                {format("safeTargetsCount", { count: safeCount })}
-              </p>
-            )}
-            {untestedCount > 0 && (
-              <p className="p-3 text-xs text-secondary">{format("untestedTargetsCount", { count: untestedCount })}</p>
-            )}
-          </>
-        )}
-      </TabPanel>
+        <TabPanel id={TABS_ID} active={category} className="shrink-0 grow bg-inset lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          {visible.length === 0 ? (
+            renderEmpty()
+          ) : (
+            <>
+              <p id="findings-keys" className="sr-only">{t("findingsKeyHint")}</p>
+              <ul aria-describedby="findings-keys" onKeyDown={handleListKeyDown}>
+                {visible.map((item) => (
+                  <FindingRow key={item.id} item={item} selected={item.id === selectedId} onSelect={onSelect} rowProps={getRowProps(item.id)} t={t} />
+                ))}
+              </ul>
+              {isCompleted && safeCount > 0 && (
+                <p className="flex items-center gap-2 px-3 pt-3 text-xs text-secondary">
+                  <ShieldCheck size={16} aria-hidden="true" className="shrink-0 text-success" />
+                  {format("safeTargetsCount", { count: safeCount })}
+                </p>
+              )}
+              {untestedCount > 0 && (
+                <p className="p-3 text-xs text-secondary">{format("untestedTargetsCount", { count: untestedCount })}</p>
+              )}
+            </>
+          )}
+        </TabPanel>
+      </div>
     </Panel>
   );
 }

@@ -81,14 +81,14 @@ export default function AttackGraph({ endpoints, rootUrl, visible, onShowList, t
       }
     };
 
-    const handleMouseDown = (e) => {
+    const handlePointerDown = (e) => {
       isDragging = true;
       lastX = e.clientX;
       lastY = e.clientY;
       canvas.style.cursor = "grabbing";
     };
 
-    const handleMouseMove = (e) => {
+    const handlePointerMove = (e) => {
       if (!isDragging || !engineRef.current) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
@@ -97,7 +97,7 @@ export default function AttackGraph({ endpoints, rootUrl, visible, onShowList, t
       lastY = e.clientY;
     };
 
-    const handleMouseUp = () => {
+    const handlePointerUp = () => {
       isDragging = false;
       canvas.style.cursor = "grab";
     };
@@ -106,21 +106,23 @@ export default function AttackGraph({ endpoints, rootUrl, visible, onShowList, t
     canvas.style.cursor = "grab";
 
     canvas.addEventListener("wheel", handleWheel, { passive: false });
-    canvas.addEventListener("mousedown", handleMouseDown);
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
+    canvas.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
 
     return () => {
       canvas.removeEventListener("wheel", handleWheel);
-      canvas.removeEventListener("mousedown", handleMouseDown);
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
+      canvas.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
     };
   }, []);
 
   return (
     <div className="grid-backdrop relative h-full w-full overflow-hidden">
-      <canvas ref={canvasRef} role="img" aria-label={t("graphAlt")} className="absolute inset-0 h-full w-full" />
+      <canvas ref={canvasRef} role="img" aria-label={t("graphAlt")} className="absolute inset-0 h-full w-full touch-none" />
       {/* Haritanın metin karşılığı liste görünümüdür; bağlantı klavye odağında görünür */}
       <Button size="sm" onClick={onShowList} className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-10 focus:px-3 focus:py-1">
         {t("graphShowList")}

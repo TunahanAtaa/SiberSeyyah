@@ -3,10 +3,12 @@
  * -----------------------------
  * Üst çubuk: hedef URL + tarama eylemi, ayarlar, rapor ve "⋯" menüsü.
  * Tarama durumu burada değil, altındaki StatusStrip'te gösterilir.
+ * Dar ekranda URL ve tarama eylemi ikinci satıra iner.
  */
 
 import { useState } from "react";
 import { FileDown, Languages, Loader2, Moon, MoreHorizontal, Play, RotateCw, Settings, Square, Sun } from "lucide-react";
+import { Link } from "react-router";
 import logoUrl from "../../assets/logo.png";
 import { StatusBadge } from "../ui/Badge";
 import Button from "../ui/Button";
@@ -29,15 +31,15 @@ export default function Navbar({
   onToggleTheme,
   onToggleLanguage,
   t,
-  onExportPdf,
+  onExportReport,
 }) {
   const [isStarting, setIsStarting] = useState(false);
 
   // Buton her zaman yapılacak EYLEMİ yazar
-  let action = { text: t("startScan"), icon: Play };
-  if (isStarting) action = { text: t("starting"), icon: Loader2 };
-  else if (isScanning) action = { text: t("stopScan"), icon: Square };
-  else if (scanStatus !== "idle") action = { text: t("rescan"), icon: RotateCw };
+  let action = { text: t("startScan"), shortText: t("startShort"), icon: Play };
+  if (isStarting) action = { text: t("starting"), shortText: t("startShort"), icon: Loader2 };
+  else if (isScanning) action = { text: t("stopScan"), shortText: t("stopShort"), icon: Square };
+  else if (scanStatus !== "idle") action = { text: t("rescan"), shortText: t("rescanShort"), icon: RotateCw };
 
   const handleScanClick = () => {
     if (!isScanning && !onValidateTarget()) return;
@@ -57,15 +59,17 @@ export default function Navbar({
   const reportEnabled = ["completed", "stopped", "failed", "disconnected"].includes(scanStatus);
 
   return (
-    <header className="relative z-20 mx-6 mt-4 flex shrink-0 items-center gap-4 rounded-lg border border-line bg-surface px-4 py-2">
-      <div className="flex shrink-0 items-center gap-2">
-        <img src={logoUrl} alt="" className="h-10 w-10 object-contain" />
-        <h1 className="text-lg font-bold">
-          Siber<span className="text-accent-text">Seyyah</span>
-        </h1>
-      </div>
+    <header className="relative z-20 mx-3 mt-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line bg-surface px-3 py-2 lg:mx-6 lg:mt-4 lg:flex-nowrap lg:px-4">
+      <h1 className="shrink-0 text-lg font-bold">
+        <Link to="/" title={t("goHome")} className="flex items-center gap-2 rounded-md">
+          <img src={logoUrl} alt="" className="h-10 w-10 object-contain" />
+          <span className="hidden min-[360px]:inline">
+            Siber<span className="text-accent-text">Seyyah</span>
+          </span>
+        </Link>
+      </h1>
 
-      <div className="relative flex min-w-0 flex-1 items-center gap-3">
+      <div className="relative order-last flex min-w-0 basis-full items-center gap-2 lg:order-none lg:flex-1 lg:basis-0 lg:gap-3">
         <UrlInput
           value={targetUrl}
           onChange={onUrlChange}
@@ -80,7 +84,7 @@ export default function Navbar({
           <p
             id="target-url-error"
             role="alert"
-            className="absolute left-0 top-[calc(100%+12px)] z-10 whitespace-nowrap rounded-md border border-critical bg-surface px-3 py-1 text-xs font-medium text-critical"
+            className="absolute left-0 top-[calc(100%+12px)] z-10 rounded-md border border-critical bg-surface px-3 py-1 text-xs font-medium text-critical"
           >
             {t("invalidTargetUrl")}
           </p>
@@ -93,15 +97,19 @@ export default function Navbar({
           onClick={handleScanClick}
           disabled={isStarting}
         >
-          {action.text}
+          <span className="sm:hidden">{action.shortText}</span>
+          <span className="hidden sm:inline">{action.text}</span>
         </Button>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
-        {torEnabled && <StatusBadge>Tor</StatusBadge>}
-        {authEnabled && <StatusBadge>{t("authBadge")}</StatusBadge>}
+      <div className="ml-auto flex shrink-0 items-center gap-1 lg:gap-2">
+        <span className="hidden items-center gap-2 sm:flex">
+          {torEnabled && <StatusBadge>Tor</StatusBadge>}
+          {authEnabled && <StatusBadge>{t("authBadge")}</StatusBadge>}
+        </span>
         <IconButton icon={Settings} label={t("settings")} onClick={onOpenSettings} />
-        <Button icon={FileDown} disabled={!reportEnabled} onClick={onExportPdf}>
+        <IconButton icon={FileDown} label={t("getReport")} disabled={!reportEnabled} onClick={onExportReport} className="sm:hidden" />
+        <Button icon={FileDown} disabled={!reportEnabled} onClick={onExportReport} className="hidden sm:inline-flex">
           {t("getReport")}
         </Button>
         <Menu

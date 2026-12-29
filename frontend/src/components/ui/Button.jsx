@@ -3,8 +3,10 @@
  * ------------------------
  * variant: primary (kehribar, ekranın ana eylemi) | secondary | danger | ghost
  * size:    sm (32px) | md (40px) | lg (48px)
+ * to:      verilirse buton görünümlü sayfa bağlantısı olur
  */
 
+import { Link } from "react-router";
 import cx from "../../utils/cx";
 
 const VARIANTS = {
@@ -23,15 +25,17 @@ const SIZES = {
 export default function Button({
   variant = "secondary",
   size = "md",
+  to,
   icon: Icon,
   iconClassName,
   className,
   children,
   ...props
 }) {
+  const Tag = to ? Link : "button";
   return (
-    <button
-      type="button"
+    <Tag
+      {...(to ? { to } : { type: "button" })}
       className={cx(
         "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors",
         "disabled:pointer-events-none disabled:opacity-50",
@@ -43,6 +47,6 @@ export default function Button({
     >
       {Icon && <Icon size={16} aria-hidden="true" className={cx("shrink-0", iconClassName)} />}
       {children}
-    </button>
+    </Tag>
   );
 }

@@ -1,7 +1,14 @@
-import { useState } from "react";
-import { ArrowLeft, Terminal, Play, CheckCircle, AlertTriangle, Info, BookOpen, Layers, ShieldAlert, Key, Activity } from "lucide-react";
+/**
+ * components/landing/DocumentationScreen.jsx
+ * -------------------------------------------
+ * /docs/:bolum sayfası. Bölüm listesi docsSections.js içindedir.
+ */
+
+import { ArrowLeft, Play, CheckCircle, AlertTriangle, Info, BookOpen } from "lucide-react";
+import { Link, Navigate, useParams } from "react-router";
 import Button from "../ui/Button";
 import cx from "../../utils/cx";
+import { DEFAULT_SECTION, SECTIONS } from "./docsSections";
 
 const CALLOUTS = {
   info: { icon: Info, className: "text-info" },
@@ -33,159 +40,173 @@ function CodeBlock({ code, language = "bash" }) {
   );
 }
 
-export default function DocumentationScreen({ onBack, onStart }) {
-  const [activeSection, setActiveSection] = useState("getting-started");
+const HEADINGS = Object.assign({}, ...SECTIONS.map((section) => section.headings));
 
-  const categories = [
-    { id: "getting-started", title: "Başlangıç & Kurulum", icon: Terminal },
-    { id: "playwright-engine", title: "Playwright & DOM Motoru", icon: Layers },
-    { id: "attack-surface", title: "Saldırı Yüzeyi Haritalama", icon: Activity },
-    { id: "vulnerability-modules", title: "SQLi & XSS Modülleri", icon: ShieldAlert },
-    { id: "auth-tor", title: "Auth & Tor Desteği", icon: Key },
-  ];
+/** Bağlantı verilebilen başlık; scroll-mt yapışkan üst çubuğun altında kalmasını önler. */
+function Heading({ id }) {
+  return (
+    <h2 id={id} tabIndex={-1} className="mb-4 mt-10 scroll-mt-24 text-lg font-semibold text-fg outline-none">
+      {HEADINGS[id]}
+    </h2>
+  );
+}
 
-  const renderContent = () => {
-    switch (activeSection) {
-      case "getting-started":
-        return (
-          <div className="animate-fade-in">
-            <h1 className="mb-4 text-xl font-bold text-fg">Başlangıç & Kurulum</h1>
-            <p className="mb-6 text-base text-secondary">
-              SiberSeyyah, modern web uygulamalarındaki (SPA/PWA) zafiyetleri dinamik olarak analiz etmek (DAST) için Playwright ve Python tabanlı asenkron bir motor kullanır.
-            </p>
-            
-            <h2 className="mb-4 mt-10 text-lg font-semibold text-fg">Gereksinimler</h2>
-            <ul className="mb-6 list-inside list-disc space-y-2 text-base text-secondary">
-              <li>Python 3.9+</li>
-              <li>Node.js 18+ (Frontend UI için)</li>
-              <li>Playwright Browsers</li>
-            </ul>
+const CONTENT = {
+  "getting-started": (
+    <div className="animate-fade-in">
+      <h1 className="mb-4 text-xl font-bold text-fg">Başlangıç & Kurulum</h1>
+      <p className="mb-6 text-base text-secondary">
+        SiberSeyyah, modern web uygulamalarındaki (SPA/PWA) zafiyetleri dinamik olarak analiz etmek (DAST) için Playwright ve Python tabanlı asenkron bir motor kullanır.
+      </p>
 
-            <h2 className="mb-4 mt-10 text-lg font-semibold text-fg">Hızlı Kurulum</h2>
-            <CodeBlock 
-              code={`# Depoyu klonlayın\ngit clone https://github.com/SiberSeyyah/vuln_scanner.git\ncd vuln_scanner\n\n# Backend bağımlılıklarını kurun\npip install -r backend/requirements.txt\nplaywright install chromium\n\n# Sunucuyu başlatın\ncd backend\nuvicorn main:app --reload`} 
-            />
+      <Heading id="gereksinimler" />
+      <ul className="mb-6 list-inside list-disc space-y-2 text-base text-secondary">
+        <li>Python 3.9+</li>
+        <li>Node.js 18+ (Frontend UI için)</li>
+        <li>Playwright Browsers</li>
+      </ul>
 
-            <Callout type="warning" title="Yetkilendirme Gerekli (Auth)">
-              SiberSeyyah, giriş gerektiren panelleri taramak için oturum açma yeteneğine sahiptir. Tarama başlatırken <code>--auth-username</code> argümanını kullanmayı unutmayın.
-            </Callout>
-          </div>
-        );
-      
-      case "playwright-engine":
-        return (
-          <div className="animate-fade-in">
-            <h1 className="mb-4 text-xl font-bold text-fg">Playwright & DOM Motoru</h1>
-            <p className="mb-6 text-base text-secondary">
-              Geleneksel tarayıcıların aksine (cURL, Requests vb.), SiberSeyyah tüm modern JavaScript frameworklerini (React, Vue, Angular) çalıştıran ve render eden gerçek bir DOM motoru barındırır.
-            </p>
+      <Heading id="hizli-kurulum" />
+      <CodeBlock
+        code={`# Depoyu klonlayın\ngit clone https://github.com/SiberSeyyah/vuln_scanner.git\ncd vuln_scanner\n\n# Backend bağımlılıklarını kurun\npip install -r backend/requirements.txt\nplaywright install chromium\n\n# Sunucuyu başlatın\ncd backend\nuvicorn main:app --reload`}
+      />
 
-            <h2 className="mb-4 mt-10 text-lg font-semibold text-fg">Dinamik DOM Analizi</h2>
-            <p className="mb-6 text-base text-secondary">
-              Tarayıcı bir sayfayı yüklediğinde, Playwright API'si kullanılarak sayfa içindeki tüm <code>&lt;a&gt;</code>, <code>&lt;form&gt;</code>, <code>&lt;button&gt;</code> elementleri ve gizli API rotaları asenkron olarak toplanır. DOM tamamen oturmadan analiz başlamaz; bu sayede Lazy-load içerikler de taramaya dahil edilir.
-            </p>
+      <Callout type="warning" title="Yetkilendirme Gerekli (Auth)">
+        SiberSeyyah, giriş gerektiren panelleri taramak için oturum açma yeteneğine sahiptir. Tarama başlatırken <code>--auth-username</code> argümanını kullanmayı unutmayın.
+      </Callout>
+    </div>
+  ),
+  "playwright-engine": (
+    <div className="animate-fade-in">
+      <h1 className="mb-4 text-xl font-bold text-fg">Playwright & DOM Motoru</h1>
+      <p className="mb-6 text-base text-secondary">
+        Geleneksel tarayıcıların aksine (cURL, Requests vb.), SiberSeyyah tüm modern JavaScript frameworklerini (React, Vue, Angular) çalıştıran ve render eden gerçek bir DOM motoru barındırır.
+      </p>
 
-            <CodeBlock 
-              language="python"
-              code={`# core/scanner.py - Playwright Entegrasyonu\nasync with async_playwright() as p:\n    browser = await p.chromium.launch(headless=True)\n    page = await browser.new_page()\n    \n    await page.goto(target_url, wait_until="networkidle")\n    \n    # Dinamik formları tespit et\n    forms = await page.evaluate('''() => {\n        return Array.from(document.forms).map(f => ({\n            action: f.action, method: f.method, \n            inputs: Array.from(f.elements).map(e => e.name)\n        }));\n    }''')`} 
-            />
+      <Heading id="dinamik-dom-analizi" />
+      <p className="mb-6 text-base text-secondary">
+        Tarayıcı bir sayfayı yüklediğinde, Playwright API'si kullanılarak sayfa içindeki tüm <code>&lt;a&gt;</code>, <code>&lt;form&gt;</code>, <code>&lt;button&gt;</code> elementleri ve gizli API rotaları asenkron olarak toplanır. DOM tamamen oturmadan analiz başlamaz; bu sayede Lazy-load içerikler de taramaya dahil edilir.
+      </p>
 
-            <Callout type="info" title="Network Idle Beklemesi">
-              SiberSeyyah, DOM analizi yapmadan önce <code>networkidle</code> modunu kullanarak arka plandaki tüm XHR/Fetch isteklerinin tamamlanmasını bekler. Bu, %100 kapsama oranı sağlar.
-            </Callout>
-          </div>
-        );
+      <CodeBlock
+        language="python"
+        code={`# core/scanner.py - Playwright Entegrasyonu\nasync with async_playwright() as p:\n    browser = await p.chromium.launch(headless=True)\n    page = await browser.new_page()\n    \n    await page.goto(target_url, wait_until="networkidle")\n    \n    # Dinamik formları tespit et\n    forms = await page.evaluate('''() => {\n        return Array.from(document.forms).map(f => ({\n            action: f.action, method: f.method, \n            inputs: Array.from(f.elements).map(e => e.name)\n        }));\n    }''')`}
+      />
 
-      case "vulnerability-modules":
-        return (
-          <div className="animate-fade-in">
-            <h1 className="mb-4 text-xl font-bold text-fg">SQLi & XSS Tespit Modülleri</h1>
-            <p className="mb-6 text-base text-secondary">
-              SiberSeyyah, gelişmiş XSS ve SQL Injection vektörleri kullanarak formları ve URL parametrelerini zehirler. Yanıt süresi, hata kodları ve DOM analizleri ile zafiyetleri kesinleştirir.
-            </p>
+      <Callout type="info" title="Network Idle Beklemesi">
+        SiberSeyyah, DOM analizi yapmadan önce <code>networkidle</code> modunu kullanarak arka plandaki tüm XHR/Fetch isteklerinin tamamlanmasını bekler. Bu, %100 kapsama oranı sağlar.
+      </Callout>
+    </div>
+  ),
+  "attack-surface": (
+    <div className="animate-fade-in">
+      <h1 className="mb-4 text-xl font-bold text-fg">Saldırı Yüzeyi Haritalama</h1>
+      <p className="mb-6 text-base text-secondary">
+        Test başlamadan önce SiberSeyyah uygulamayı gerçek bir tarayıcıda gezer; bulduğu sayfaları, formları ve sayfaların yaptığı API isteklerini toplar. Testler bu listeden seçilen hedeflere uygulanır.
+      </p>
 
-            <h2 className="mb-4 mt-10 text-lg font-semibold text-fg">Time-Based Blind SQLi Tespit Mantığı</h2>
-            <p className="mb-6 text-base text-secondary">
-              Veritabanından hata dönmese bile, SiberSeyyah <code>SLEEP()</code> veya <code>WAITFOR DELAY</code> payload'larını gönderir ve yanıt süresindeki sapmaları (statik bir eşik değeri ile) analiz eder.
-            </p>
+      <Heading id="kesif-nasil-ilerler" />
+      <ul className="mb-6 list-inside list-disc space-y-2 text-base text-secondary">
+        <li>Aynı alan adındaki bağlantılar izlenir; bir taramada en fazla 15 sayfa gezilir.</li>
+        <li>Butonlara tıklanır ve arama kutuları denenir; bu sırada açılan yeni sayfalar da listeye girer.</li>
+        <li>Hedefin dışına yönlendiren adresler atlanır.</li>
+      </ul>
+      <Callout type="info" title="Giriş gerektiren sayfalar">
+        Giriş yapılmadan açılmayan sayfalar yalnızca kimlikli tarama açıkken gezilebilir.
+      </Callout>
 
-            <CodeBlock 
-              language="json"
-              code={`[\n  "1' OR SLEEP(5)--",\n  "1'; WAITFOR DELAY '0:0:5'--",\n  "1' AND (SELECT * FROM (SELECT(SLEEP(5)))a)--"\n]`} 
-            />
-            
-            <Callout type="success" title="Yanlış Pozitif Engelleme (False Positive Reduction)">
-              Sistem, gecikmenin ağ dalgalanmasından (network jitter) mı yoksa veritabanından mı kaynaklandığını doğrulamak için şüpheli tespitlerde çapraz doğrulama (cross-validation) yapar.
-            </Callout>
-          </div>
-        );
+      <Heading id="liste-ve-harita" />
+      <p className="mb-6 text-base text-secondary">
+        Bulunan adresler tarama ekranındaki Yüzey sekmesinde görünür. Liste görünümünde bir satıra basmak adresi kopyalar; Harita görünümü aynı adresleri ağaç olarak çizer.
+      </p>
+    </div>
+  ),
+  "vulnerability-modules": (
+    <div className="animate-fade-in">
+      <h1 className="mb-4 text-xl font-bold text-fg">SQLi & XSS Tespit Modülleri</h1>
+      <p className="mb-6 text-base text-secondary">
+        SiberSeyyah, gelişmiş XSS ve SQL Injection vektörleri kullanarak formları ve URL parametrelerini zehirler. Yanıt süresi, hata kodları ve DOM analizleri ile zafiyetleri kesinleştirir.
+      </p>
 
-      case "auth-tor":
-        return (
-          <div className="animate-fade-in">
-            <h1 className="mb-4 text-xl font-bold text-fg">Auth & Tor Desteği</h1>
-            <p className="mb-6 text-base text-secondary">
-              Kurumsal uygulamalar genellikle güvenlik duvarları arkasındadır veya aktif bir oturum gerektirir. SiberSeyyah, tarama öncesi giriş yapabilir ve IP gizliliği için Tor ağını kullanabilir.
-            </p>
+      <Heading id="time-based-blind-sqli" />
+      <p className="mb-6 text-base text-secondary">
+        Veritabanından hata dönmese bile, SiberSeyyah <code>SLEEP()</code> veya <code>WAITFOR DELAY</code> payload'larını gönderir ve yanıt süresindeki sapmaları (statik bir eşik değeri ile) analiz eder.
+      </p>
 
-            <h2 className="mb-4 mt-10 text-lg font-semibold text-fg">Otomatik Kimlik Doğrulama (Auto-Login)</h2>
-            <p className="mb-6 text-base text-secondary">
-              Tarama konfigürasyonunda kimlik bilgileri sağlandığında, SiberSeyyah giriş sayfasını otomatik bulur, formları doldurur ve oturum çerezlerini (Cookies/JWT) tarama oturumuna dahil eder.
-            </p>
+      <CodeBlock
+        language="json"
+        code={`[\n  "1' OR SLEEP(5)--",\n  "1'; WAITFOR DELAY '0:0:5'--",\n  "1' AND (SELECT * FROM (SELECT(SLEEP(5)))a)--"\n]`}
+      />
 
-            <CodeBlock 
-              language="bash"
-              code={`siberseyyah run \\\n  --target https://app.example.com \\\n  --auth-login-url https://app.example.com/login \\\n  --auth-username admin@corp.com \\\n  --auth-password 'SuperSecret123!'`} 
-            />
+      <Callout type="success" title="Yanlış Pozitif Engelleme (False Positive Reduction)">
+        Sistem, gecikmenin ağ dalgalanmasından (network jitter) mı yoksa veritabanından mı kaynaklandığını doğrulamak için şüpheli tespitlerde çapraz doğrulama (cross-validation) yapar.
+      </Callout>
+    </div>
+  ),
+  "auth-tor": (
+    <div className="animate-fade-in">
+      <h1 className="mb-4 text-xl font-bold text-fg">Auth & Tor Desteği</h1>
+      <p className="mb-6 text-base text-secondary">
+        Kurumsal uygulamalar genellikle güvenlik duvarları arkasındadır veya aktif bir oturum gerektirir. SiberSeyyah, tarama öncesi giriş yapabilir ve IP gizliliği için Tor ağını kullanabilir.
+      </p>
 
-            <h2 className="mb-4 mt-10 text-lg font-semibold text-fg">Tor Proxy Entegrasyonu</h2>
-            <Callout type="warning" title="Yasal Uyarı">
-              Tor ağı üzerinden tarama yapmak, hedef sistemdeki IPS/IDS güvenlik duvarlarını atlatmanızı sağlayabilir. Sadece yetkili olduğunuz sistemlerde kullanın.
-            </Callout>
-          </div>
-        );
-      
-      default:
-        return (
-          <div className="animate-fade-in">
-            <h1 className="mb-4 text-xl font-bold text-fg">{categories.find(c => c.id === activeSection)?.title || 'Bölüm'}</h1>
-            <p className="mb-6 text-base text-secondary">
-              Bu modül henüz belgelendirme aşamasındadır. Daha fazla teknik detay için yakında tekrar kontrol edin.
-            </p>
-          </div>
-        );
-    }
-  };
+      <Heading id="otomatik-kimlik-dogrulama" />
+      <p className="mb-6 text-base text-secondary">
+        Tarama konfigürasyonunda kimlik bilgileri sağlandığında, SiberSeyyah giriş sayfasını otomatik bulur, formları doldurur ve oturum çerezlerini (Cookies/JWT) tarama oturumuna dahil eder.
+      </p>
+
+      <CodeBlock
+        language="bash"
+        code={`siberseyyah run \\\n  --target https://app.example.com \\\n  --auth-login-url https://app.example.com/login \\\n  --auth-username admin@corp.com \\\n  --auth-password 'SuperSecret123!'`}
+      />
+
+      <Heading id="tor-proxy" />
+      <Callout type="warning" title="Yasal Uyarı">
+        Tor ağı üzerinden tarama yapmak, hedef sistemdeki IPS/IDS güvenlik duvarlarını atlatmanızı sağlayabilir. Sadece yetkili olduğunuz sistemlerde kullanın.
+      </Callout>
+    </div>
+  ),
+};
+
+export default function DocumentationScreen() {
+  const { bolum } = useParams();
+  const section = SECTIONS.find(({ id }) => id === bolum);
+
+  if (!section) return <Navigate to={`/docs/${DEFAULT_SECTION}`} replace />;
 
   return (
     <div className="min-h-screen w-full bg-bg">
       {/* Navbar / Top Actions */}
-      <header className="sticky top-0 z-50 flex w-full items-center justify-between border-b border-line bg-surface px-6 py-4">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" icon={ArrowLeft} onClick={onBack}>Ana Sayfaya Dön</Button>
-          <div aria-hidden="true" className="h-6 w-px bg-line" />
+      <header className="sticky top-0 z-50 flex w-full items-center justify-between border-b border-line bg-surface px-3 py-3 sm:px-6 sm:py-4">
+        <div className="flex items-center gap-1 sm:gap-4">
+          <Button variant="ghost" icon={ArrowLeft} to="/" aria-label="Ana Sayfaya Dön" className="px-3">
+            <span className="hidden md:inline">Ana Sayfaya Dön</span>
+          </Button>
+          <div aria-hidden="true" className="hidden h-6 w-px bg-line sm:block" />
           <span className="flex items-center gap-2 text-sm font-semibold text-fg">
             <BookOpen size={20} aria-hidden="true" className="text-accent-text" />
             Dokümantasyon
           </span>
         </div>
-        <Button variant="primary" icon={Play} onClick={onStart}>Laboratuvara Geç</Button>
+        <Button variant="primary" icon={Play} to="/scan" className="shrink-0">
+          <span className="sm:hidden">Laboratuvar</span>
+          <span className="hidden sm:inline">Laboratuvara Geç</span>
+        </Button>
       </header>
 
       {/* Main 3-Column Layout */}
-      <div className="mx-auto flex max-w-7xl flex-col gap-12 px-6 py-12 lg:flex-row">
+      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-8 sm:px-6 lg:flex-row lg:gap-12 lg:py-12">
         {/* Left Sidebar */}
         <nav aria-labelledby="docs-toc" className="w-full shrink-0 lg:w-1/4">
           <div className="sticky top-28 flex flex-col gap-1">
             <h2 id="docs-toc" className="mb-4 ml-3 text-xs font-bold uppercase tracking-wide text-muted">İçindekiler</h2>
-            {categories.map(({ id, title, icon: Icon }) => {
-              const isActive = activeSection === id;
+            {SECTIONS.map(({ id, title, icon: Icon }) => {
+              const isActive = section.id === id;
               return (
-                <button
+                <Link
                   key={id}
-                  type="button"
-                  aria-current={isActive ? "true" : undefined}
-                  onClick={() => setActiveSection(id)}
+                  to={`/docs/${id}`}
+                  aria-current={isActive ? "page" : undefined}
                   className={cx(
                     "flex min-h-10 items-center gap-3 rounded-md px-3 text-left text-sm font-medium transition-colors",
                     isActive ? "bg-inset text-accent-text" : "text-secondary hover:bg-inset hover:text-fg"
@@ -193,24 +214,24 @@ export default function DocumentationScreen({ onBack, onStart }) {
                 >
                   <Icon size={16} aria-hidden="true" className="shrink-0" />
                   {title}
-                </button>
+                </Link>
               );
             })}
           </div>
         </nav>
 
         {/* Middle Content */}
-        <main className="min-h-[600px] w-full lg:w-7/12">{renderContent()}</main>
+        <main key={section.id} className="min-h-[600px] w-full min-w-0 lg:w-7/12">{CONTENT[section.id]}</main>
 
         {/* Right Sidebar */}
         <aside className="hidden w-2/12 shrink-0 xl:block">
           <div className="sticky top-28">
-            <h2 lang="en" className="mb-4 border-b border-line pb-2 text-xs font-bold uppercase tracking-wide text-muted">On This Page</h2>
-            <div className="flex flex-col gap-3 text-sm text-secondary">
-              <span>Teknik Genel Bakış</span>
-              <span>Modül Mimarisi</span>
-              <span>Örnek Kullanım</span>
-            </div>
+            <h2 id="docs-page-toc" lang="en" className="mb-4 border-b border-line pb-2 text-xs font-bold uppercase tracking-wide text-muted">On This Page</h2>
+            <nav aria-labelledby="docs-page-toc" className="flex flex-col gap-3 text-sm text-secondary">
+              {Object.entries(section.headings).map(([id, title]) => (
+                <Link key={id} to={`#${id}`} className="transition-colors hover:text-fg">{title}</Link>
+              ))}
+            </nav>
           </div>
         </aside>
       </div>

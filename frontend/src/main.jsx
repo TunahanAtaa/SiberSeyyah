@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MotionGlobalConfig } from 'framer-motion'
+import { BrowserRouter } from 'react-router'
 import './index.css'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
@@ -14,7 +15,9 @@ reducedMotion.addEventListener('change', applyMotionPreference)
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary variant="app">
-      <App />
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
     </ErrorBoundary>
   </StrictMode>,
 )

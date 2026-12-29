@@ -3,6 +3,7 @@
  * ----------------------------------------
  * Altta açılıp kapanan canlı terminal. İki görünümü vardır: "Önemli" (varsayılan)
  * ve "Tümü". Açık/kapalı ve görünüm tercihi tarayıcıda saklanır.
+ * fill: mobil sekmede hep açıktır ve bulunduğu alanı doldurur.
  */
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -30,8 +31,9 @@ function getText(log, t, format) {
   return log.isError ? `${t("logErrorPrefix")} ${text}` : text;
 }
 
-export default function TerminalPanel({ id, logs, t, format }) {
-  const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) !== "false");
+export default function TerminalPanel({ id, logs, fill = false, t, format }) {
+  const [openPreference, setOpenPreference] = useState(() => localStorage.getItem(OPEN_KEY) !== "false");
+  const open = fill || openPreference;
   const [level, setLevel] = useState(() => (localStorage.getItem(LEVEL_KEY) === "all" ? "all" : "important"));
   // Kullanıcı yukarı kaydırınca false olur; yeni satırlar görünümü artık oynatmaz.
   const [following, setFollowing] = useState(true);
@@ -59,7 +61,7 @@ export default function TerminalPanel({ id, logs, t, format }) {
 
   function toggleOpen() {
     localStorage.setItem(OPEN_KEY, String(!open));
-    setOpen(!open);
+    setOpenPreference(!open);
     setFollowing(true);
   }
 
@@ -74,19 +76,26 @@ export default function TerminalPanel({ id, logs, t, format }) {
       id={id}
       tabIndex={-1}
       aria-label={t("terminal")}
-      className="relative mx-6 mb-4 mt-3 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
+      className={cx(
+        "relative flex flex-col overflow-hidden rounded-lg border border-line bg-surface",
+        fill ? "h-full" : "mx-6 mb-4 mt-3 shrink-0"
+      )}
     >
       {/* Görünüm sekmeleri solda durur: sağ alttaki bildirim kartları onları örtmesin */}
-      <div className="flex h-10 items-center gap-3">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={toggleOpen}
-          className="flex h-full items-center gap-2 rounded-md px-4 text-xs font-semibold tracking-wide text-secondary transition-colors -outline-offset-2 hover:text-fg"
-        >
-          <ChevronDown size={16} aria-hidden="true" className={cx("transition-transform", !open && "-rotate-90")} />
-          {t("terminal")}
-        </button>
+      <div className="flex h-10 shrink-0 items-center gap-3">
+        {fill ? (
+          <h2 className="px-4 text-xs font-semibold tracking-wide text-secondary">{t("terminal")}</h2>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={toggleOpen}
+            className="flex h-full items-center gap-2 rounded-md px-4 text-xs font-semibold tracking-wide text-secondary transition-colors -outline-offset-2 hover:text-fg"
+          >
+            <ChevronDown size={16} aria-hidden="true" className={cx("transition-transform", !open && "-rotate-90")} />
+            {t("terminal")}
+          </button>
+        )}
         {open && (
           <Tabs
             id={TABS_ID}
@@ -108,7 +117,10 @@ export default function TerminalPanel({ id, logs, t, format }) {
           ref={scrollRef}
           tabIndex={0}
           onScroll={handleScroll}
-          className="h-40 max-h-[20vh] overflow-y-auto border-t border-line bg-inset p-4 font-mono text-xs -outline-offset-2"
+          className={cx(
+            "overflow-y-auto border-t border-line bg-inset p-4 font-mono text-xs -outline-offset-2",
+            fill ? "min-h-0 flex-1" : "h-40 max-h-[20vh]"
+          )}
         >
           {logs.length === 0 && <p className="text-muted">{t("terminalEmpty")}</p>}
           {lines.map(({ log, tone }, i) => (
@@ -119,7 +131,7 @@ export default function TerminalPanel({ id, logs, t, format }) {
                 tone === "confirmed" && "border-l-2 border-critical bg-critical/10 py-1 pl-2"
               )}
             >
-              <span className="shrink-0 text-muted">[{log.timestamp}]</span>
+              <span className={cx("shrink-0", tone === "confirmed" ? "text-secondary" : "text-muted")}>[{log.timestamp}]</span>
               <span className={cx("break-all", TONE_CLASSES[tone])}>{getText(log, t, format)}</span>
             </div>
           ))}
