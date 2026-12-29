@@ -1,349 +1,203 @@
 /**
  * components/landing/LandingScreen.jsx
  * -------------------------------------
- * Modern, olgun, karanlık mod odaklı mühendislik / DAST Landing Page tasarımı.
+ * Tanıtım sayfası — "ürün-kahraman" yaklaşımı: sloganı anlatmak yerine aracı
+ * çalışırken gösterir. Hero'da canlı bir tarama paneli bulguları akıtır; bu,
+ * sayfadaki tek orkestrasyonlu harekettir. Gerisi sakin ve disiplinli.
+ *
+ * Hareket: framer-motion, yalnız transform/opacity (60fps). reduced-motion'da
+ * canlı akış son hâliyle durur, giriş/parallax kapanır. Metinler Aşama 6'daki
+ * dürüst hâliyle (t anahtarları) korunur.
  */
 
-import { useState, useRef, useEffect } from "react";
-import { Play, Terminal, Target, Network, FileText, ChevronRight, BookOpen, Sun, Moon, Layout, Languages } from "lucide-react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import {
+  BookOpen, FileText, Languages, Layout, Moon, Network, Play, Sun, Target, Terminal,
+} from "lucide-react";
 import logoUrl from "../../assets/logo.png";
-import imgConsole from "../../assets/landing/console.webp";
 import imgPreview from "../../assets/landing/preview.webp";
 import imgSurfaceMap from "../../assets/landing/surface-map.webp";
 import imgFindingDetail from "../../assets/landing/finding-detail.webp";
 import imgSettings from "../../assets/landing/settings.webp";
+import { SeverityBadge, StatusBadge } from "../ui/Badge";
 import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
-import useMediaQuery, { DESKTOP } from "../../hooks/useMediaQuery";
 import cx from "../../utils/cx";
 
-function StickyFeatureShowcase({ t }) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const showcaseRef = useRef(null);
-  const isDesktop = useMediaQuery(DESKTOP); // görsel, menünün yanındayken seçime göre kayar
-  const lastScrollTime = useRef(0);
+const EASE_OUT = [0.16, 1, 0.3, 1];
 
-  const features = [
-    {
-      title: t("showcaseItem1Title"),
-      description: t("showcaseItem1Desc"),
-      icon: Layout,
-      image: imgPreview
-    },
-    {
-      title: t("showcaseItem2Title"),
-      description: t("showcaseItem2Desc"),
-      icon: Network,
-      image: imgSurfaceMap
-    },
-    {
-      title: t("showcaseItem3Title"),
-      description: t("showcaseItem3Desc"),
-      icon: FileText,
-      image: imgFindingDetail
-    },
-    {
-      title: t("showcaseItem4Title"),
-      description: t("showcaseItem4Desc"),
-      icon: Target,
-      image: imgSettings
-    }
-  ];
-
-  useEffect(() => {
-    const container = showcaseRef.current;
-    if (!container) return;
-
-    const handleWheel = (e) => {
-      const isScrollDown = e.deltaY > 0;
-      const isScrollUp = e.deltaY < 0;
-
-      if (isScrollDown && activeIndex === features.length - 1) return;
-      if (isScrollUp && activeIndex === 0) return;
-
-      e.preventDefault();
-
-      const now = Date.now();
-      if (now - lastScrollTime.current < 600) return;
-
-      lastScrollTime.current = now;
-      if (isScrollDown) {
-        setActiveIndex((prev) => prev + 1);
-      } else if (isScrollUp) {
-        setActiveIndex((prev) => prev - 1);
-      }
-    };
-
-    container.addEventListener("wheel", handleWheel, { passive: false });
-    return () => container.removeEventListener("wheel", handleWheel);
-  }, [activeIndex, features.length]);
-
-  return (
-    <section className="relative mx-auto mb-40 w-full max-w-[1600px] md:px-6 lg:px-12">
-      <div className="mb-16 w-full text-center">
-        <h2 className="mb-6 text-xl font-bold text-fg md:text-2xl">{t("showcaseTitle")}</h2>
-        <p className="mx-auto max-w-2xl text-base text-secondary">{t("showcaseSubtitle")}</p>
-      </div>
-
-      {/* Desktop Layout - Interactive Step Showcase */}
-      <div ref={showcaseRef} className="relative hidden w-full grid-cols-12 items-start gap-8 md:grid">
-        {/* Left Column - Features Menu */}
-        <div className="relative z-10 col-span-12 flex flex-col gap-6 py-10 lg:col-span-4">
-          {features.map((feature, idx) => {
-            const active = activeIndex === idx;
-            return (
-              <button
-                key={idx}
-                type="button"
-                aria-expanded={active}
-                className={cx(
-                  "block w-full rounded-lg border p-6 text-left transition-colors",
-                  active ? "border-line bg-surface" : "border-transparent hover:bg-surface"
-                )}
-                onClick={() => setActiveIndex(idx)}
-              >
-                <div className="mb-2 flex items-center gap-4">
-                  <FeatureIcon icon={feature.icon} active={active} />
-                  <h3 className={cx("text-base font-semibold", active ? "text-fg" : "text-secondary")}>{feature.title}</h3>
-                </div>
-
-                <AnimatePresence>
-                  {active && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.4 }}
-                      className="overflow-hidden"
-                    >
-                      <p className="ml-16 mt-2 text-sm text-secondary">{feature.description}</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Right Column - Visual Stage */}
-        <motion.div
-          animate={{ y: isDesktop ? Math.max(activeIndex, 0) * 115 : 0 }}
-          transition={{ type: "spring", stiffness: 110, damping: 20 }}
-          className="col-span-12 h-auto w-full overflow-hidden rounded-lg border border-line bg-inset shadow-2xl lg:col-span-8"
-        >
-          <AnimatePresence mode="wait">
-            <motion.img
-              key={activeIndex}
-              src={features[Math.max(activeIndex, 0)].image}
-              alt={features[Math.max(activeIndex, 0)].title}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className="block h-auto w-full"
-            />
-          </AnimatePresence>
-        </motion.div>
-      </div>
-
-      {/* Mobile Layout - Accordion */}
-      <div className="flex flex-col gap-4 md:hidden">
-        {features.map((feature, idx) => {
-          const active = activeIndex === idx;
-          return (
-            <div key={idx} className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface">
-              <button
-                type="button"
-                aria-expanded={active}
-                className="flex items-center justify-between gap-4 p-6 text-left -outline-offset-2"
-                onClick={() => setActiveIndex(active ? -1 : idx)}
-              >
-                <span className="flex items-center gap-4">
-                  <FeatureIcon icon={feature.icon} active={active} />
-                  <span className={cx("text-base font-semibold", active ? "text-fg" : "text-secondary")}>{feature.title}</span>
-                </span>
-                <ChevronRight
-                  size={20}
-                  aria-hidden="true"
-                  className={cx("shrink-0 text-muted transition-transform", active && "rotate-90")}
-                />
-              </button>
-
-              <AnimatePresence>
-                {active && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="overflow-hidden border-t border-line"
-                  >
-                    <div className="p-6 pt-4">
-                      <p className="mb-6 text-sm text-secondary">{feature.description}</p>
-                      <img
-                        src={feature.image}
-                        alt={feature.title}
-                        className="h-auto w-full rounded-md border border-line"
-                      />
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function FeatureIcon({ icon: Icon, active }) {
-  return (
-    <span
-      className={cx(
-        "flex h-12 w-12 shrink-0 items-center justify-center rounded-md border transition-colors",
-        active ? "border-accent bg-accent text-on-accent" : "border-line bg-inset text-accent-text"
-      )}
-    >
-      <Icon size={24} strokeWidth={1.5} aria-hidden="true" />
-    </span>
-  );
-}
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.15 }
-  }
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 30, filter: "blur(5px)" },
-  show: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] }
-  }
-};
-
-const mockupVariants = {
-  hidden: { opacity: 0, scale: 0.95, y: 40 },
-  show: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: { duration: 1, ease: [0.16, 1, 0.3, 1] }
-  }
-};
-
-const orbitalLeft = {
-  hidden: { opacity: 0, x: -120, y: 80, rotate: -12, scale: 0.8 },
-  show: {
-    opacity: 1, x: 0, y: 0, rotate: 0, scale: 1,
-    transition: { type: "spring", stiffness: 50, damping: 18, mass: 1 }
-  }
-};
-
-const orbitalRight = {
-  hidden: { opacity: 0, x: 120, y: 80, rotate: 12, scale: 0.8 },
-  show: {
-    opacity: 1, x: 0, y: 0, rotate: 0, scale: 1,
-    transition: { type: "spring", stiffness: 50, damping: 18, mass: 1 }
-  }
-};
-
-const THREAT_NODES_DATA = [
-  { text: "SQLi Error-Based", x: 10, y: 15, durX: 30, durY: 35, delay: 0 },
-  { text: "Reflected XSS", x: 75, y: 10, durX: 32, durY: 28, delay: 1 },
-  { text: "DOM-XSS", x: 85, y: 55, durX: 28, durY: 30, delay: 2 },
-  { text: "UNION-Based SQLi", x: 15, y: 70, durX: 35, durY: 32, delay: 3 },
-  { text: "Stored XSS", x: 60, y: 85, durX: 31, durY: 34, delay: 4 },
-  { text: "SQL Injection", x: 5, y: 45, durX: 29, durY: 31, delay: 5 },
-  { text: "Auth Bypass", x: 70, y: 35, durX: 33, durY: 29, delay: 6 },
-  { text: "Boolean-Based SQLi", x: 40, y: 20, durX: 40, durY: 38, delay: 2 },
-  { text: "Attack Surface", x: 25, y: 85, durX: 38, durY: 42, delay: 4 },
-  { text: "Form Discovery", x: 80, y: 75, durX: 35, durY: 36, delay: 1 },
-  { text: "Parameter Fuzzing", x: 45, y: 60, durX: 45, durY: 40, delay: 3 },
-  { text: "Headless Chromium", x: 30, y: 40, durX: 28, durY: 25, delay: 0 },
-  { text: "Severity Levels", x: 90, y: 25, durX: 34, durY: 33, delay: 5 },
-  { text: "Endpoint Crawl", x: 50, y: 10, durX: 36, durY: 30, delay: 2 },
-  { text: "Live Evidence", x: 55, y: 75, durX: 39, durY: 35, delay: 4 }
+/* ------------------------------------------------------------------ *
+ * Canlı tarama paneli — hero'nun kalbi. Bulgular sırayla akar, sayaç
+ * ve aşama ilerler; sona gelince kısa bir "tamamlandı" ile başa döner.
+ * Gerçek konsolun diliyle (severity rozetleri, mono veri), abartısız.
+ * ------------------------------------------------------------------ */
+const DEMO_FINDINGS = [
+  { sev: "critical", cat: "SQLi", path: "/api/products?q", tag: "UNION" },
+  { sev: "high", cat: "SQLi", path: "/login", tag: "error" },
+  { sev: "medium", cat: "XSS", path: "/search?q", tag: "reflected" },
+  { sev: "critical", cat: "XSS", path: "/comments", tag: "stored" },
+  { sev: "high", cat: "SQLi", path: "/profile?id", tag: "boolean" },
 ];
+const CAT_TONE = { SQLi: "text-accent-text", XSS: "text-high" };
 
-const ThreatNode = ({ text, x, y, durX, durY, delay }) => (
-  <motion.div
-    className="absolute font-mono text-xs text-muted"
-    style={{ left: `${x}%`, top: `${y}%` }}
-    animate={{
-      x: [-120, 120, -80, 0],
-      y: [-80, 100, -60, 0],
-      opacity: [0.15, 0.35, 0.15],
-    }}
-    transition={{
-      x: { duration: durX, ease: "easeInOut", repeat: Infinity, delay },
-      y: { duration: durY, ease: "easeInOut", repeat: Infinity, delay: delay + 2 },
-      opacity: { duration: durX * 1.2, ease: "easeInOut", repeat: Infinity, delay },
-    }}
-  >
-    {text}
-  </motion.div>
-);
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
 
-/** Dekoratif arka plan: süzülen etiketler + imleç feneri. */
-const InteractiveCyberCanvas = () => {
-  const canvasRef = useRef(null);
+function LiveScanDemo({ t }) {
+  const reduced = useReducedMotion();
+  const END = DEMO_FINDINGS.length + 3; // akış + kısa "tamamlandı" bekleme
+  const [step, setStep] = useState(reduced ? END : 0);
 
   useEffect(() => {
-    const handleMouseMove = (e) => {
-      canvasRef.current?.style.setProperty("--x", `${e.clientX}px`);
-      canvasRef.current?.style.setProperty("--y", `${e.clientY}px`);
-    };
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, []);
+    if (reduced) return;
+    const id = setInterval(() => setStep((s) => (s >= END ? 0 : s + 1)), 820);
+    return () => clearInterval(id);
+  }, [reduced, END]);
+
+  const shown = Math.min(step, DEMO_FINDINGS.length);
+  const running = step < DEMO_FINDINGS.length;
+  const steps = t("stepper");
+  // Bulgular akarken "Enjeksiyon Testi" aşamasındayız; bitince "Tamamlandı".
+  const phase = running ? steps[2] : t("btnCompleted");
+  const seconds = Math.min(step, DEMO_FINDINGS.length) * 14 + 6;
 
   return (
-    <div
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-bg"
-      style={{ "--x": "-1000px", "--y": "-1000px" }}
-    >
-      {THREAT_NODES_DATA.map((node) => (
-        <ThreatNode key={node.text} {...node} />
-      ))}
-      <div
-        className="absolute inset-0"
-        style={{ background: "radial-gradient(450px circle at var(--x) var(--y), rgb(var(--c-accent) / 0.1), transparent 80%)" }}
-      />
+    <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-2xl">
+      {/* pencere başlığı */}
+      <div className="flex h-10 items-center gap-2 border-b border-line bg-inset px-4">
+        {[0, 1, 2].map((i) => (
+          <span key={i} aria-hidden="true" className="h-3 w-3 rounded-full bg-control" />
+        ))}
+        <span className="ml-auto flex items-center gap-2 font-mono text-xs text-muted">
+          <Terminal size={14} aria-hidden="true" />
+          siberseyyah · localhost
+        </span>
+      </div>
+
+      {/* durum şeridi */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2.5 text-xs">
+        <StatusBadge tone={running ? "active" : "success"}>{phase}</StatusBadge>
+        <span className="font-mono text-muted">GET http://localhost:3000/</span>
+        <span className="ml-auto font-mono text-secondary">
+          {pad(Math.floor(seconds / 60))}:{pad(seconds % 60)}
+        </span>
+      </div>
+
+      {/* bulgu akışı — yüksekliği sabit, satır eklenince zıplamaz */}
+      <ul className="flex h-[232px] flex-col gap-0 overflow-hidden p-2">
+        {DEMO_FINDINGS.slice(0, shown).map((fnd) => (
+          <motion.li
+            key={fnd.path}
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: EASE_OUT }}
+            className="flex items-center gap-3 rounded-md px-2 py-2 text-xs odd:bg-inset/50"
+          >
+            <span className="w-24 shrink-0">
+              <SeverityBadge severity={fnd.sev} t={t} />
+            </span>
+            <span className={cx("w-10 shrink-0 font-mono font-semibold", CAT_TONE[fnd.cat])}>{fnd.cat}</span>
+            <span className="min-w-0 flex-1 truncate font-mono text-fg">{fnd.path}</span>
+            <span className="hidden shrink-0 font-mono text-muted sm:inline">{fnd.tag}</span>
+          </motion.li>
+        ))}
+        {shown === 0 && (
+          <li className="px-2 py-2 font-mono text-xs text-muted">{t("signalWaiting")}</li>
+        )}
+      </ul>
+
+      {/* özet */}
+      <div className="flex items-center gap-4 border-t border-line bg-inset px-4 py-2.5 font-mono text-xs text-secondary">
+        <span>
+          <span className="font-semibold text-fg">{shown}</span> bulgu
+        </span>
+        <span className="text-muted">·</span>
+        <span>
+          <span className="font-semibold text-fg">20</span> hedef
+        </span>
+        <span className="text-muted">·</span>
+        <span>SQLi + XSS + DOM</span>
+      </div>
     </div>
   );
-};
+}
 
-const ARCH_FEATURES = [
+/* ------------------------------------------------------------------ *
+ * Bölüm girişleri: scroll ile sakin bir fade + kayma. reduced-motion'da
+ * düz görünür. Hero kendi orkestrasyonuna sahiptir, burayı kullanmaz.
+ * ------------------------------------------------------------------ */
+function Reveal({ children, className }) {
+  const reduced = useReducedMotion();
+  if (reduced) return <div className={className}>{children}</div>;
+  return (
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-80px" }}
+      transition={{ duration: 0.6, ease: EASE_OUT }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+const CAPABILITIES = [
   { icon: Target, titleKey: "feat1Title", descKey: "feat1Desc" },
   { icon: Terminal, titleKey: "feat2Title", descKey: "feat2Desc" },
   { icon: Network, titleKey: "feat3Title", descKey: "feat3Desc" },
   { icon: FileText, titleKey: "feat4Title", descKey: "feat4Desc" },
 ];
 
+const SHOWCASE = [
+  { icon: Layout, titleKey: "showcaseItem1Title", descKey: "showcaseItem1Desc", image: imgPreview },
+  { icon: Network, titleKey: "showcaseItem2Title", descKey: "showcaseItem2Desc", image: imgSurfaceMap },
+  { icon: FileText, titleKey: "showcaseItem3Title", descKey: "showcaseItem3Desc", image: imgFindingDetail },
+  { icon: Target, titleKey: "showcaseItem4Title", descKey: "showcaseItem4Desc", image: imgSettings },
+];
+
+function ShowcaseRow({ feature, idx, t }) {
+  const right = idx % 2 === 1;
+  const { icon: Icon } = feature;
+  return (
+    <Reveal className="grid grid-cols-1 items-center gap-10 md:grid-cols-2 md:gap-16">
+      <div className={cx("min-w-0 overflow-hidden rounded-xl border border-line bg-inset shadow-2xl", right && "md:order-2")}>
+        <img src={feature.image} alt={t(feature.titleKey)} loading="lazy" className="block h-auto w-full" />
+      </div>
+      <div className={cx(right && "md:order-1")}>
+        <Icon size={24} strokeWidth={1.5} aria-hidden="true" className="mb-5 text-accent-text" />
+        <h3 className="mb-4 text-xl font-bold tracking-tight text-fg md:text-2xl">{t(feature.titleKey)}</h3>
+        <p className="max-w-xl text-base leading-relaxed text-secondary md:text-lg">{t(feature.descKey)}</p>
+      </div>
+    </Reveal>
+  );
+}
+
+/* ================================================================== */
 export default function LandingScreen({ onStart, theme, onToggleTheme, t, lang, onToggleLanguage }) {
   const [hiding, setHiding] = useState(false);
-  const reducedMotion = useReducedMotion();
-  const [mousePos, setMousePos] = useState({ x: 500, y: 250 }); // mockup'ın düz durduğu nokta
+  const [scrolled, setScrolled] = useState(false);
+  const reduced = useReducedMotion();
+  const heroRef = useRef(null);
 
-  function handleMouseMove(e) {
-    if (reducedMotion) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    setMousePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-  }
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const panelY = useTransform(scrollYProgress, [0, 1], [0, -40]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   function handleStart() {
     setHiding(true);
-    setTimeout(onStart, 400); // geçiş süresiyle aynı
+    setTimeout(onStart, 400);
+  }
+  function goToCapabilities() {
+    document.getElementById("capabilities")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   }
 
   return (
@@ -353,166 +207,145 @@ export default function LandingScreen({ onStart, theme, onToggleTheme, t, lang, 
         hiding ? "pointer-events-none scale-95 opacity-0" : "scale-100 opacity-100"
       )}
     >
-      <InteractiveCyberCanvas />
+      {/* Arka plan: rafine üst glow + ince teknik ızgara. Sakin, gürültüsüz. */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-bg">
+        <div
+          className="absolute inset-x-0 top-0 h-[80vh]"
+          style={{ background: "radial-gradient(55% 55% at 50% -5%, rgb(var(--c-accent) / 0.1), transparent 70%)" }}
+        />
+        <div
+          className="grid-backdrop absolute inset-x-0 top-0 h-[80vh] opacity-40"
+          style={{ maskImage: "linear-gradient(to bottom, black, transparent)", WebkitMaskImage: "linear-gradient(to bottom, black, transparent)" }}
+        />
+      </div>
 
       {/* -- Header -- */}
-      <header className="sticky top-0 z-50 w-full border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 sm:px-6 sm:py-4">
-          <div className="flex items-center gap-2 sm:gap-4">
-            <img src={logoUrl} alt="SiberSeyyah" className="h-12 w-12 object-contain sm:h-16 sm:w-16 lg:h-24 lg:w-24" />
-            <span className="hidden text-base font-bold text-fg min-[380px]:inline sm:text-lg lg:text-xl">SiberSeyyah</span>
-          </div>
-
+      <header
+        className={cx(
+          "sticky top-0 z-50 w-full border-b transition-[background-color,border-color,box-shadow] duration-300",
+          scrolled ? "border-line bg-surface/80 shadow-panel backdrop-blur-md" : "border-transparent bg-transparent"
+        )}
+      >
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-2 sm:gap-3">
+            <img
+              src={logoUrl}
+              alt="SiberSeyyah"
+              className={cx("w-auto object-contain transition-[height] duration-300", scrolled ? "h-9 sm:h-10" : "h-11 sm:h-14")}
+            />
+            <span className="hidden text-base font-bold tracking-tight text-fg min-[380px]:inline sm:text-lg">SiberSeyyah</span>
+          </div>
+          <div className="flex items-center gap-1 sm:gap-2">
             <Button variant="ghost" icon={BookOpen} className="px-3" to="/docs" aria-label={t("documentation")}>
               <span className="hidden lg:inline">{t("documentation")}</span>
             </Button>
             <IconButton icon={theme === "dark" ? Sun : Moon} label={t("changeTheme")} onClick={onToggleTheme} />
-            <Button
-              variant="ghost"
-              icon={Languages}
-              className="px-2"
-              aria-label={t("changeLanguage")}
-              title={t("changeLanguage")}
-              onClick={onToggleLanguage}
-            >
+            <Button variant="ghost" icon={Languages} className="px-2" aria-label={t("changeLanguage")} title={t("changeLanguage")} onClick={onToggleLanguage}>
               {lang.toUpperCase()}
             </Button>
-            <Button variant="primary" className="hidden whitespace-nowrap sm:inline-flex" onClick={handleStart}>
+            <Button
+              variant="primary"
+              className="hidden whitespace-nowrap transition-shadow hover:shadow-[0_0_24px_-6px_rgb(var(--c-accent)/0.7)] sm:inline-flex"
+              onClick={handleStart}
+            >
               {t("enterLab")}
-              <ChevronRight size={16} aria-hidden="true" className="shrink-0" />
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-24">
-        {/* -- Hero Section -- */}
-        <motion.section
-          className="mb-24 flex flex-col items-center text-center"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-50px" }}
-        >
+      <main className="relative mx-auto max-w-6xl px-4 sm:px-6">
+        {/* -- Hero: slogan solda, canlı tarama paneli sağda -- */}
+        <section ref={heroRef} className="grid grid-cols-1 items-center gap-12 py-16 md:py-24 lg:grid-cols-[1fr_minmax(0,540px)] lg:gap-16">
           <motion.div
-            variants={itemVariants}
-            className="mb-8 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-secondary"
+            initial={reduced ? false : "hidden"}
+            animate="show"
+            variants={{ show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } } }}
           >
-            <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-accent" />
-            SiberSeyyah v1.0 — Automated DAST Platform
-          </motion.div>
-
-          <motion.h1 variants={itemVariants} className="mb-6 max-w-5xl text-xl font-bold text-fg md:text-2xl">
-            {t("heroTitleLine1")} <br className="hidden md:block" />
-            <span className="text-accent-text">{t("heroTitleHighlight")}</span> {t("heroTitleLine2")}
-          </motion.h1>
-
-          <motion.p variants={itemVariants} className="mb-10 max-w-2xl text-base text-secondary md:text-lg">
-            {t("heroSubtitle")}
-          </motion.p>
-
-          <motion.div variants={itemVariants} className="flex flex-col items-center gap-4 sm:flex-row">
-            <Button variant="primary" size="lg" icon={Play} className="w-full sm:w-auto" onClick={handleStart}>
-              {t("enterLab")}
-            </Button>
-            <Button
-              size="lg"
-              className="w-full sm:w-auto"
-              onClick={() => document.getElementById("architecture")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" })}
-            >
-              {t("technicalArchitecture")}
-            </Button>
-          </motion.div>
-        </motion.section>
-
-        {/* -- Dashboard Mockup -- */}
-        <motion.section
-          className="relative mx-auto mb-32 w-full max-w-6xl"
-          variants={mockupVariants}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-100px" }}
-          onMouseMove={handleMouseMove}
-        >
-          <div
-            className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-2xl transition-transform duration-100 ease-out"
-            style={{
-              transform: `perspective(1200px) rotateX(${(mousePos.y - 250) / -60}deg) rotateY(${(mousePos.x - 500) / 60}deg)`,
-            }}
-          >
-            {/* Pencere başlığı */}
-            <div className="flex h-10 items-center gap-2 border-b border-line bg-inset px-4">
-              {[0, 1, 2].map((i) => (
-                <span key={i} aria-hidden="true" className="h-3 w-3 rounded-full bg-control" />
-              ))}
-              <div className="ml-auto flex items-center gap-2 font-mono text-xs text-muted">
-                <Terminal size={16} aria-hidden="true" />
-                dashboard.dast
-              </div>
-            </div>
-            <img src={imgConsole} alt="SiberSeyyah Dashboard" className="h-auto w-full object-cover" />
-          </div>
-        </motion.section>
-
-        {/* -- Orbital Features Layout -- */}
-        <section id="architecture" className="relative mx-auto mb-40 max-w-5xl scroll-mt-32 md:px-6">
-          <div
-            aria-hidden="true"
-            className="absolute bottom-0 left-1/2 top-0 hidden w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-line to-transparent md:block"
-          />
-
-          <motion.div
-            className="relative mb-32 bg-bg py-4 text-center"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-50px" }}
-            transition={{ duration: 0.7 }}
-          >
-            <h2 className="mb-6 text-xl font-bold text-fg md:text-2xl">{t("archTitle")}</h2>
-            <p className="mx-auto max-w-2xl text-base text-secondary">{t("archSubtitle")}</p>
-          </motion.div>
-
-          <div className="relative z-10 flex flex-col gap-32">
-            {ARCH_FEATURES.map(({ icon: Icon, titleKey, descKey }, idx) => {
-              const right = idx % 2 === 1;
-              return (
-                <motion.div
-                  key={titleKey}
-                  variants={right ? orbitalRight : orbitalLeft}
-                  initial="hidden"
-                  whileInView="show"
-                  viewport={{ once: true, margin: "-100px" }}
-                  className={cx(
-                    "flex flex-col items-center gap-10 text-center md:w-3/4",
-                    right ? "ml-auto md:flex-row-reverse md:text-right" : "mr-auto md:flex-row md:text-left"
-                  )}
+            {[
+              <h1 key="h" className="max-w-xl text-3xl font-bold leading-[1.1] tracking-tight text-fg md:text-[46px]">
+                {t("heroTitleLine1")} {t("heroTitleHighlight")} {t("heroTitleLine2")}
+              </h1>,
+              <p key="p" className="mt-6 max-w-lg text-base leading-relaxed text-secondary md:text-lg">
+                {t("heroSubtitle")}
+              </p>,
+              <div key="c" className="mt-9 flex flex-col gap-3 sm:flex-row">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  icon={Play}
+                  className="w-full transition-shadow hover:shadow-[0_0_32px_-6px_rgb(var(--c-accent)/0.7)] sm:w-auto"
+                  onClick={handleStart}
                 >
-                  <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-accent-text">
-                    <Icon size={36} strokeWidth={1.5} aria-hidden="true" />
-                  </div>
-                  <div>
-                    <h3 className="mb-3 text-lg font-bold text-fg">{t(titleKey)}</h3>
-                    <p className="text-base text-secondary">{t(descKey)}</p>
-                  </div>
-                </motion.div>
-              );
-            })}
+                  {t("enterLab")}
+                </Button>
+                <Button size="lg" className="w-full sm:w-auto" onClick={goToCapabilities}>
+                  {t("technicalArchitecture")}
+                </Button>
+              </div>,
+            ].map((child, i) => (
+              <motion.div
+                key={i}
+                variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE_OUT } } }}
+              >
+                {child}
+              </motion.div>
+            ))}
+          </motion.div>
+
+          <motion.div
+            style={{ y: reduced ? 0 : panelY }}
+            initial={reduced ? false : { opacity: 0, y: 24, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.8, ease: EASE_OUT, delay: 0.15 }}
+          >
+            <LiveScanDemo t={t} />
+          </motion.div>
+        </section>
+
+        {/* -- Yetenekler: kart değil, ince çizgiyle ayrılmış editöryel ızgara -- */}
+        <section id="capabilities" className="scroll-mt-24 border-t border-line py-20 md:py-28">
+          <Reveal className="mb-16 max-w-2xl">
+            <h2 className="text-2xl font-bold tracking-tight text-fg md:text-3xl">{t("archTitle")}</h2>
+            <p className="mt-4 text-base text-secondary md:text-lg">{t("archSubtitle")}</p>
+          </Reveal>
+
+          <Reveal className="grid grid-cols-1 gap-x-12 gap-y-12 sm:grid-cols-2">
+            {CAPABILITIES.map(({ icon: Icon, titleKey, descKey }) => (
+              <div key={titleKey} className="border-t border-line pt-6">
+                <Icon size={22} strokeWidth={1.5} aria-hidden="true" className="mb-4 text-accent-text" />
+                <h3 className="mb-2 text-lg font-bold tracking-tight text-fg">{t(titleKey)}</h3>
+                <p className="max-w-md text-base leading-relaxed text-secondary">{t(descKey)}</p>
+              </div>
+            ))}
+          </Reveal>
+        </section>
+
+        {/* -- Derin gösterim: gerçek arayüzden görseller + metin -- */}
+        <section className="border-t border-line py-20 md:py-28">
+          <Reveal className="mb-20 max-w-2xl">
+            <h2 className="text-2xl font-bold tracking-tight text-fg md:text-3xl">{t("showcaseTitle")}</h2>
+            <p className="mt-4 text-base text-secondary md:text-lg">{t("showcaseSubtitle")}</p>
+          </Reveal>
+          <div className="flex flex-col gap-28 md:gap-36">
+            {SHOWCASE.map((feature, idx) => (
+              <ShowcaseRow key={feature.titleKey} feature={feature} idx={idx} t={t} />
+            ))}
           </div>
         </section>
 
-        {/* -- Two Column Feature Showcase -- */}
-        <StickyFeatureShowcase t={t} />
       </main>
 
-      {/* -- Footer -- */}
+      {/* -- Footer: sade giriş noktası -- */}
       <footer className="relative border-t border-line bg-surface">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-6 py-12 md:flex-row">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-6 py-10 md:flex-row">
           <div className="flex items-center gap-3">
             <img src={logoUrl} alt="" className="h-6 w-6 object-contain opacity-50 grayscale" />
-            <span className="text-sm text-muted">© 2026 SiberSeyyah. Tüm hakları saklıdır.</span>
+            <span className="text-sm text-muted">© 2026 SiberSeyyah</span>
           </div>
-          <Button variant="ghost" onClick={handleStart}>Taramayı Başlat →</Button>
+          <Button variant="primary" icon={Play} onClick={handleStart}>
+            {t("enterLab")}
+          </Button>
         </div>
       </footer>
     </div>
