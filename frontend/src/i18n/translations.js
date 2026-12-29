@@ -6,7 +6,7 @@
 
 export const translations = {
   tr: {
-    title: "SiberSeyyah Enterprise - Dinamik Zafiyet Analiz & Davranışsal Güvenlik Test Platformu",
+    title: "SiberSeyyah Enterprise - Dinamik Güvenlik Analizi (DAST) Platformu",
     urlPlaceholder: "Hedef URL: https://...",
     quickTargets: "Hızlı Hedefler",
     startScan: "Taramayı Başlat",
@@ -23,7 +23,7 @@ export const translations = {
     torModeBtn: "Tor Modu",
     tor_active: "[SİSTEM] Stealth (Tor SOCKS5 proxy) katmanı devrede.",
     scanCompletedTitle: "Tarama Tamamlandı",
-    scanCompletedBody: "Davranışsal analiz başarıyla tamamlandı. Teknik güvenlik raporu oluşturuldu.",
+    scanCompletedBody: "Dinamik güvenlik analizi başarıyla tamamlandı. Teknik güvenlik raporu oluşturuldu.",
     stepper: ["Keşif", "Parametre Analizi", "Enjeksiyon Testi", "DOM Doğrulama", "Raporlama"],
     btnCalculating: "Hesaplanıyor...",
     btnPassive: "PASİF",
@@ -310,7 +310,7 @@ export const translations = {
     skipToContent: "İçeriğe geç",
   },
   en: {
-    title: "SiberSeyyah Enterprise - Dynamic Vulnerability Analysis & Behavioral Security Testing Platform",
+    title: "SiberSeyyah Enterprise - Dynamic Application Security Testing (DAST) Platform",
     urlPlaceholder: "Target URL: https://...",
     quickTargets: "Quick Targets",
     startScan: "Start Scan",
@@ -327,7 +327,7 @@ export const translations = {
     torModeBtn: "Tor Mode",
     tor_active: "[SYSTEM] Stealth (Tor SOCKS5 proxy) layer activated.",
     scanCompletedTitle: "Scan Completed",
-    scanCompletedBody: "Behavioral analysis successfully completed. Technical security report generated.",
+    scanCompletedBody: "Dynamic security analysis successfully completed. Technical security report generated.",
     stepper: ["Reconnaissance", "Parameter Analysis", "Injection Testing", "DOM Validation", "Reporting"],
     btnCalculating: "Calculating...",
     btnPassive: "PASSIVE",
