@@ -60,13 +60,16 @@ BİLİNEN SINIRLAR:
 NOT (canlı terminal): test fonksiyonları async generator'dır; her payload
 denemesinde log mesajı yield eder, en sonda {"__result__": result} yield
 eder. run_sqli_tests de async generator'dır: en sonda
-{"type": "sqli_results_internal", "data": [...]} yield eder.
+{"type": "sqli_results_internal", "data": [...]} yield eder. Doğrulanan her
+bulgu, hedefin testi biter bitmez ayrıca {"type": "finding", ...} olarak gider.
 """
 
 import json
 import random
 import string
 import httpx
+
+from core.findings import record_result
 
 # ──────────────────────────────────────────────────────────────
 # Payload / bağlam sabitleri
@@ -516,14 +519,16 @@ async def run_sqli_tests(injection_targets: list, auth_token: str = None, storag
         for target in get_targets:
             async for item in test_sqli_get_target(client, target, headers=headers):
                 if isinstance(item, dict) and "__result__" in item:
-                    results.append(item["__result__"])
+                    for msg in record_result(results, item["__result__"], "sqli"):
+                        yield msg
                 else:
                     yield item
 
         for target in form_sqli_targets:
             async for item in test_sqli_get_target(client, target, headers=headers):
                 if isinstance(item, dict) and "__result__" in item:
-                    results.append(item["__result__"])
+                    for msg in record_result(results, item["__result__"], "sqli"):
+                        yield msg
                 else:
                     yield item
 
@@ -543,7 +548,8 @@ async def run_sqli_tests(injection_targets: list, auth_token: str = None, storag
                     confirmed_payload=confirmed_payload
                 ):
                     if isinstance(item, dict) and "__result__" in item:
-                        results.append(item["__result__"])
+                        for msg in record_result(results, item["__result__"], "sqli"):
+                            yield msg
                     else:
                         yield item
 

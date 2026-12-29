@@ -34,7 +34,8 @@ durumu (storage_state) buraya aktarılır.
 
 NOT (canlı terminal): test fonksiyonları async generator'dır; en son yield
 {"__result__": result}. run_xss_tests en sonda
-{"type": "xss_results_internal", "data": [...]} yield eder.
+{"type": "xss_results_internal", "data": [...]} yield eder. Doğrulanan her
+bulgu ayrıca, beklenmeden {"type": "finding", ...} olarak gider.
 """
 
 import json
@@ -42,6 +43,8 @@ import random
 import string
 from urllib.parse import quote, urlsplit, urlunsplit, parse_qs, urlencode
 from playwright.async_api import async_playwright
+
+from core.findings import record_result
 
 
 def _log(message: str) -> str:
@@ -429,7 +432,8 @@ async def run_xss_tests(injection_targets: list, storage_state: dict = None,
             for target in form_targets:
                 async for item in test_xss_form_target(browser, target, storage_state=storage_state):
                     if isinstance(item, dict) and "__result__" in item:
-                        results.append(item["__result__"])
+                        for msg in record_result(results, item["__result__"], "xss"):
+                            yield msg
                     else:
                         yield item
 
@@ -557,7 +561,7 @@ async def run_xss_tests(injection_targets: list, storage_state: dict = None,
                                 break
 
                         if hit:
-                            results.append({
+                            finding = {
                                 "target": {
                                     "url": hit_url,
                                     "method": "GET",
@@ -571,7 +575,9 @@ async def run_xss_tests(injection_targets: list, storage_state: dict = None,
                                     f"gönderilen payload, sayfa yüklenirken tarayıcıda JavaScript olarak "
                                     f"çalıştı (DOM-based/reflected XSS). Tetikleyen URL: {hit_url}"
                                 ),
-                            })
+                            }
+                            for msg in record_result(results, finding, "xss"):
+                                yield msg
                             yield _log(f"[XSS] '{param}' ({loc_label}) üzerinde ZAFİYET DOĞRULANDI (URL tabanlı DOM-XSS, {hit_vec}).")
         finally:
             await browser.close()
