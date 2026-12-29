@@ -6,10 +6,11 @@
 
 import { useRef, useEffect } from "react";
 import { Network } from "lucide-react";
+import Button from "../ui/Button";
 import EmptyState from "../ui/EmptyState";
 import { createGraphEngine } from "../../utils/graphEngine";
 
-export default function AttackGraph({ endpoints, rootUrl, visible, t }) {
+export default function AttackGraph({ endpoints, rootUrl, visible, onShowList, t }) {
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const processedCountRef = useRef(0);
@@ -119,7 +120,11 @@ export default function AttackGraph({ endpoints, rootUrl, visible, t }) {
 
   return (
     <div className="grid-backdrop relative h-full w-full overflow-hidden">
-      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+      <canvas ref={canvasRef} role="img" aria-label={t("graphAlt")} className="absolute inset-0 h-full w-full" />
+      {/* Haritanın metin karşılığı liste görünümüdür; bağlantı klavye odağında görünür */}
+      <Button size="sm" onClick={onShowList} className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-10 focus:px-3 focus:py-1">
+        {t("graphShowList")}
+      </Button>
       {endpoints.length === 0 && (
         <div className="pointer-events-none absolute inset-0">
           <EmptyState icon={Network}>{t("graphEmptyHint")}</EmptyState>

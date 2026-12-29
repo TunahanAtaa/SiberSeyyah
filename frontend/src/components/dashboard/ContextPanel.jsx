@@ -17,7 +17,9 @@ import cx from "../../utils/cx";
 const TABS_ID = "context";
 
 export default function ContextPanel({
+  id,
   selectedItem,
+  focusRequest,
   onClearSelection,
   tab,
   onTabChange,
@@ -31,8 +33,22 @@ export default function ContextPanel({
   const [isExpanded, setIsExpanded] = useState(false);
   const active = tab === "detail" && !selectedItem ? "surface" : tab;
 
+  function closeDetail() {
+    setIsExpanded(false);
+    onClearSelection();
+  }
+
+  function handleKeyDown(e) {
+    if (e.key !== "Escape") return;
+    if (isExpanded) setIsExpanded(false);
+    else if (active === "detail") closeDetail();
+  }
+
   return (
     <section
+      id={id}
+      tabIndex={-1}
+      onKeyDown={handleKeyDown}
       aria-label={t("contextPanel")}
       className={cx(
         "flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-surface",
@@ -59,13 +75,13 @@ export default function ContextPanel({
             onClick={() => setIsExpanded((prev) => !prev)}
           />
           {active === "detail" && (
-            <IconButton icon={X} size="sm" label={t("closeDetail")} onClick={onClearSelection} />
+            <IconButton icon={X} size="sm" label={t("closeDetail")} onClick={closeDetail} />
           )}
         </div>
       </div>
 
       <TabPanel id={TABS_ID} active={active} className="min-h-0 flex-1 overflow-y-auto bg-inset">
-        {active === "detail" && <FindingDetail key={selectedItem.id} item={selectedItem} t={t} />}
+        {active === "detail" && <FindingDetail key={selectedItem.id} item={selectedItem} focusRequest={focusRequest} t={t} />}
         {active === "surface" && <AttackSurface endpoints={endpoints} rootUrl={rootUrl} t={t} format={format} />}
         {active === "preview" && <PreviewTab screenshotSrc={screenshotSrc} isScanning={isScanning} t={t} />}
       </TabPanel>

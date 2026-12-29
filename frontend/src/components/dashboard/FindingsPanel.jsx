@@ -12,6 +12,7 @@ import Button from "../ui/Button";
 import EmptyState from "../ui/EmptyState";
 import Panel from "../ui/Panel";
 import Tabs, { TabPanel } from "../ui/Tabs";
+import useRovingList from "../../hooks/useRovingList";
 import cx from "../../utils/cx";
 import { getMethodLabel, getTargetPath, LEVELS } from "../../utils/findings";
 
@@ -59,7 +60,7 @@ function LevelFilters({ counts, active, onChange, t, format }) {
   );
 }
 
-function FindingRow({ item, selected, onSelect, t }) {
+function FindingRow({ item, selected, onSelect, rowProps, t }) {
   const { target } = item.result;
   const path = getTargetPath(target.url);
   return (
@@ -67,7 +68,9 @@ function FindingRow({ item, selected, onSelect, t }) {
       <button
         type="button"
         aria-pressed={selected}
-        onClick={() => onSelect(item.id)}
+        // detail === 0: Enter/Boşluk ile açıldı; odak detaya taşınır
+        onClick={(e) => onSelect(item.id, e.detail === 0)}
+        {...rowProps}
         className={cx(
           "flex h-9 w-full items-center gap-3 border-b border-l-2 border-b-line px-3 text-left text-xs transition-colors -outline-offset-2",
           selected ? "border-l-accent bg-line" : "border-l-transparent hover:bg-surface"
@@ -89,7 +92,7 @@ function matchesQuery(item, query, t) {
     .some((text) => text && String(text).toLowerCase().includes(query));
 }
 
-export default function FindingsPanel({ items, totalTargets, scanStatus, progress, selectedId, onSelect, t, format }) {
+export default function FindingsPanel({ items, totalTargets, scanStatus, progress, selectedId, onSelect, onClearSelection, id, t, format }) {
   const [level, setLevel] = useState(null);
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
@@ -107,6 +110,13 @@ export default function FindingsPanel({ items, totalTargets, scanStatus, progres
   );
   const counts = Object.fromEntries(LEVELS.map((l) => [l, candidates.filter((item) => item.level === l).length]));
   const visible = level ? candidates.filter((item) => item.level === level) : candidates;
+
+  const { onKeyDown, getRowProps } = useRovingList(visible.map((item) => item.id), selectedId);
+
+  function handleListKeyDown(e) {
+    if (e.key === "Escape" && selectedId) onClearSelection({ keepFocus: true });
+    else onKeyDown(e);
+  }
 
   function clearFilters() {
     setLevel(null);
@@ -141,6 +151,8 @@ export default function FindingsPanel({ items, totalTargets, scanStatus, progres
 
   return (
     <Panel
+      id={id}
+      tabIndex={-1}
       icon={Activity}
       title={t("findingsTitle")}
       className="min-h-0"
@@ -186,9 +198,10 @@ export default function FindingsPanel({ items, totalTargets, scanStatus, progres
           renderEmpty()
         ) : (
           <>
-            <ul>
+            <p id="findings-keys" className="sr-only">{t("findingsKeyHint")}</p>
+            <ul aria-describedby="findings-keys" onKeyDown={handleListKeyDown}>
               {visible.map((item) => (
-                <FindingRow key={item.id} item={item} selected={item.id === selectedId} onSelect={onSelect} t={t} />
+                <FindingRow key={item.id} item={item} selected={item.id === selectedId} onSelect={onSelect} rowProps={getRowProps(item.id)} t={t} />
               ))}
             </ul>
             {isCompleted && safeCount > 0 && (

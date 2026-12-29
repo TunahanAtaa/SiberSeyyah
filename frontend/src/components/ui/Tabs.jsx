@@ -53,9 +53,9 @@ export default function Tabs({ id, label, tabs, active, onChange }) {
   );
 }
 
-export function TabPanel({ id, active, className, children }) {
+export function TabPanel({ id, active, children, ...props }) {
   return (
-    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${active}`} className={className}>
+    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${active}`} {...props}>
       {children}
     </div>
   );

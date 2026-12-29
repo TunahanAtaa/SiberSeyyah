@@ -7,11 +7,12 @@
 import { useId } from "react";
 import cx from "../../utils/cx";
 
-export default function Panel({ icon: Icon, title, actions, className, children }) {
+export default function Panel({ icon: Icon, title, actions, className, children, ...props }) {
   const titleId = useId();
   return (
     <section
       aria-labelledby={titleId}
+      {...props}
       className={cx("flex flex-col overflow-hidden rounded-lg border border-line bg-surface", className)}
     >
       <div className="flex min-h-12 shrink-0 items-center justify-between gap-4 border-b border-line px-4 py-2">

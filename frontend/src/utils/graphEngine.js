@@ -15,6 +15,8 @@ const RING_SPACING = 90;
 const DAMP = 0.82; // kullanılmıyor, gelecekte çakışma önleme için gerekirse
 const MAX_V = 6; // kullanılmıyor, gelecekte çakışma önleme için gerekirse
 
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
+
 // Etiketler ekranda en az 12px görünür
 const FONT_PX = 12;
 
@@ -100,6 +102,7 @@ export function createGraphEngine() {
 
   // ── Fizik adımı ──
   function _physics() {
+    const still = REDUCED_MOTION.matches;
     for (const n of nodes) {
       if (n.id === "root") {
         n.x = W / 2;
@@ -107,9 +110,9 @@ export function createGraphEngine() {
         continue;
       }
       // Hedef pozisyona yumuşak geçiş (lerp)
-      n.x += (n.targetX - n.x) * 0.12;
-      n.y += (n.targetY - n.y) * 0.12;
-      if (n.vuln) n.pulseT = (n.pulseT + 0.05) % (Math.PI * 2);
+      n.x += (n.targetX - n.x) * (still ? 1 : 0.12);
+      n.y += (n.targetY - n.y) * (still ? 1 : 0.12);
+      if (n.vuln && !still) n.pulseT = (n.pulseT + 0.05) % (Math.PI * 2);
     }
   }
 

@@ -77,6 +77,8 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete, on
       setScreenshotSrc(null);
       setScanStatus("scanning");
 
+      // Önceki taramanın logları karışmasın
+      setLogs([]);
       // Başlangıç header log'u
       addLog({ key: "cli_run", url: targetUrl });
 
@@ -157,6 +159,8 @@ export default function useWebSocket({ formatT, onStepChange, onScanComplete, on
             } else if (data.message) {
               addLog({ raw: "[HATA] " + data.message, isError: true });
             }
+          } else if (data.type === "injection_targets") {
+            addLog({ key: "injection_targets", count: (data.data || []).length });
           } else if (data.type === "endpoints") {
             if (data.data) {
               setEndpoints(data.data);

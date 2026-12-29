@@ -13,7 +13,7 @@ const QUICK_TARGETS = [
   "http://localhost:5173/",
 ];
 
-export default function UrlInput({ value, onChange, disabled, invalid, placeholder, label, quickTargetsLabel }) {
+export default function UrlInput({ value, onChange, disabled, invalid, errorId, placeholder, label, quickTargetsLabel }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
 
@@ -47,6 +47,7 @@ export default function UrlInput({ value, onChange, disabled, invalid, placehold
         type="url"
         aria-label={label}
         aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? errorId : undefined}
         className="field h-10 pl-10 pr-10 font-mono"
         value={value}
         onChange={(e) => onChange(e.target.value)}

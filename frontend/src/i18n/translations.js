@@ -235,6 +235,38 @@ export const translations = {
     meaning_dom_execution: "Adresteki bir değer (sorgu veya # sonrası), sayfa yüklenirken kod olarak çalıştı. Saldırgan hazırladığı bağlantıyı açtırarak kurbanın tarayıcısında kod çalıştırabilir. Çözüm: adresten gelen değeri innerHTML, eval veya setTimeout gibi yerlere vermemek.",
     meaning_unknown: "Bu yöntem için hazır açıklama yok. Kanıtı inceleyerek değerlendirin.",
     meaning_untested: "Bu hedefin testi tamamlanamadı. Zafiyet olup olmadığı bilinmiyor; güvenli sayılmaz. Hedefin çalıştığından emin olup yeniden tarayın.",
+
+    // Terminal görünümleri ve log çevirileri
+    terminalLevel: "Terminal ayrıntı düzeyi",
+    levelImportant: "Önemli",
+    scrollToBottom: "En alta in",
+    logErrorPrefix: "[HATA]",
+    injection_targets: "[ANALİZ] {count} test hedefi belirlendi.",
+    dispatcher_started: "[TEST] SQL Injection testi başladı.",
+    dispatcher_completed: "[TEST] SQL Injection testi bitti: {tested} hedef denendi, {confirmed} zafiyet doğrulandı.",
+    dispatcher_error: "[HATA] SQL Injection testi bir hata nedeniyle yarıda kaldı.",
+    xss_dispatcher_started: "[TEST] XSS testi başladı.",
+    xss_dispatcher_completed: "[TEST] XSS testi bitti: {tested} hedef denendi, {confirmed} zafiyet doğrulandı.",
+    xss_dispatcher_error: "[HATA] XSS testi bir hata nedeniyle yarıda kaldı.",
+    search_route_discovered: "[KEŞİF] Arama sayfası bulundu: {search_url}",
+    off_domain_redirect_skipped: "[KEŞİF] {requested_url} hedef dışına yönlendirdi ({landed_url}), atlandı.",
+    auth_hint_shown: "[ANALİZ] {blocked_count} istek yetki istedi (401/403). Bu alanlar için kimlikli taramayı açın.",
+
+    // Yetki bildirimi (kimlikli tarama açıkken)
+    authDeniedTitle: "Bazı İstekler Reddedildi",
+    authDeniedBody: "Kimlikli tarama açıktı, ancak {n} istek yine de yetki hatası (401/403) aldı. Reddedilen giriş denemeleri de bu sayıya dahildir. Korumalı sayfalar eksikse giriş bilgilerini ve hesabın yetkilerini kontrol edin.",
+    openSettings: "Ayarları Aç",
+
+    // Erişilebilirlik
+    skipLinks: "Bölgeye atla",
+    skipToFindings: "Bulgulara geç",
+    skipToContext: "Bağlam paneline geç",
+    skipToTerminal: "Terminale geç",
+    announceScanning: "Tarama sürüyor",
+    announceFindings: "Toplam {n} bulgu",
+    findingsKeyHint: "Satırlar arasında yukarı ve aşağı oklarla gezin. Enter detayı açar, Escape kapatır.",
+    graphAlt: "Saldırı yüzeyi haritası. Aynı bilgi Liste görünümünde metin olarak bulunur.",
+    graphShowList: "Liste görünümünü aç",
   },
   en: {
     title: "SiberSeyyah Enterprise - Dynamic Vulnerability Analysis & Behavioral Security Testing Platform",
@@ -466,6 +498,38 @@ export const translations = {
     meaning_dom_execution: "A value in the address (query or the part after #) ran as code while the page loaded. An attacker can run code in a victim's browser by getting them to open a crafted link. Fix: do not pass values from the address to innerHTML, eval or setTimeout.",
     meaning_unknown: "There is no prepared explanation for this method. Assess it by reviewing the evidence.",
     meaning_untested: "The test for this target could not be completed. Whether it is vulnerable is unknown, and it does not count as safe. Make sure the target is running and scan again.",
+
+    // Terminal views and log translations
+    terminalLevel: "Terminal detail level",
+    levelImportant: "Important",
+    scrollToBottom: "Jump to bottom",
+    logErrorPrefix: "[ERROR]",
+    injection_targets: "[ANALYSIS] Test targets identified: {count}.",
+    dispatcher_started: "[TEST] SQL Injection testing started.",
+    dispatcher_completed: "[TEST] SQL Injection testing finished: {tested} targets tried, {confirmed} vulnerabilities confirmed.",
+    dispatcher_error: "[ERROR] SQL Injection testing was cut short by an error.",
+    xss_dispatcher_started: "[TEST] XSS testing started.",
+    xss_dispatcher_completed: "[TEST] XSS testing finished: {tested} targets tried, {confirmed} vulnerabilities confirmed.",
+    xss_dispatcher_error: "[ERROR] XSS testing was cut short by an error.",
+    search_route_discovered: "[RECON] Search page found: {search_url}",
+    off_domain_redirect_skipped: "[RECON] {requested_url} redirected outside the target ({landed_url}), skipped.",
+    auth_hint_shown: "[ANALYSIS] Requests that required authorization (401/403): {blocked_count}. Turn on authenticated scan to cover them.",
+
+    // Authorization notice (when authenticated scan was on)
+    authDeniedTitle: "Some Requests Were Denied",
+    authDeniedBody: "Authenticated scan was on, but some requests still got an authorization error (401/403): {n}. Rejected login attempts are included in this number. If protected pages are missing, check the credentials and the account's permissions.",
+    openSettings: "Open Settings",
+
+    // Accessibility
+    skipLinks: "Skip to region",
+    skipToFindings: "Skip to findings",
+    skipToContext: "Skip to context panel",
+    skipToTerminal: "Skip to terminal",
+    announceScanning: "Scan in progress",
+    announceFindings: "Total findings: {n}",
+    findingsKeyHint: "Use the up and down arrows to move between rows. Enter opens the detail, Escape closes it.",
+    graphAlt: "Attack surface map. The same information is available as text in the List view.",
+    graphShowList: "Open list view",
   },
 };
 

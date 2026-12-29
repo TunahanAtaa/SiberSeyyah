@@ -1,7 +1,7 @@
 /**
  * components/ui/Toast.jsx
  * -----------------------
- * Bildirim kartı ve sabit sağ alt yığın.
+ * Bildirim kartı ve sabit sağ alt yığın. Ekran okuyucu duyurusunu ScanAnnouncer yapar.
  * tone: success | danger | notice
  */
 
@@ -23,7 +23,6 @@ const SPRING = { type: "spring", damping: 24, stiffness: 280, mass: 0.75 };
 export function ToastStack({ children }) {
   return (
     <div
-      role="status"
       className="pointer-events-none fixed bottom-6 right-6 z-50 flex max-w-[calc(100vw-48px)] flex-col items-end gap-3"
     >
       <AnimatePresence mode="popLayout">{children}</AnimatePresence>
@@ -46,7 +45,7 @@ export default function Toast({ ref, tone = "success", title, body, action, onCl
       <Icon size={20} aria-hidden="true" className={cx("shrink-0", className)} />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-fg">{title}</p>
-        <p className="mt-1 text-sm text-secondary">{body}</p>
+        <div className="mt-1 text-sm text-secondary">{body}</div>
         {action && <div className="mt-3 flex justify-end">{action}</div>}
       </div>
       <IconButton icon={X} size="sm" label={closeLabel} onClick={onClose} className="-mr-2 -mt-2" />

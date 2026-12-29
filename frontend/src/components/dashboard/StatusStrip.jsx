@@ -27,9 +27,7 @@ export default function StatusStrip({ scanStatus, currentStep, progress, endpoin
 
   return (
     <div className="mx-6 mt-3 flex min-h-10 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-surface px-4 py-2 text-xs text-secondary">
-      <span role="status">
-        <StatusBadge tone={tone}>{t(labelKey)}</StatusBadge>
-      </span>
+      <StatusBadge tone={tone}>{t(labelKey)}</StatusBadge>
 
       {scanStatus !== "idle" && (
         <>
@@ -46,7 +44,7 @@ export default function StatusStrip({ scanStatus, currentStep, progress, endpoin
       )}
 
       {bodyKey && (
-        <span role="alert" className={tone === "danger" ? "text-critical" : "text-fg"}>
+        <span className={tone === "danger" ? "text-critical" : "text-fg"}>
           {t(bodyKey)}
         </span>
       )}

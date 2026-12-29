@@ -71,12 +71,14 @@ export default function Navbar({
           onChange={onUrlChange}
           disabled={isScanning}
           invalid={urlInvalid}
+          errorId="target-url-error"
           placeholder={t("urlPlaceholder")}
           label={t("targetUrlLabel")}
           quickTargetsLabel={t("quickTargets")}
         />
         {urlInvalid && (
           <p
+            id="target-url-error"
             role="alert"
             className="absolute left-0 top-[calc(100%+12px)] z-10 whitespace-nowrap rounded-md border border-critical bg-surface px-3 py-1 text-xs font-medium text-critical"
           >

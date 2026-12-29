@@ -20,6 +20,9 @@ import LandingScreen from "./components/landing/LandingScreen";
 import Navbar from "./components/layout/Navbar";
 import SettingsDrawer from "./components/layout/SettingsDrawer";
 import Dashboard from "./components/dashboard/Dashboard";
+import ScanAnnouncer from "./components/dashboard/ScanAnnouncer";
+import { FINDINGS_ID, CONTEXT_ID, TERMINAL_ID } from "./components/dashboard/regions";
+import SkipLinks from "./components/ui/SkipLinks";
 
 export default function App() {
   // ── Sayfa durumu ──
@@ -45,6 +48,8 @@ export default function App() {
     username: "",
     password: "",
   });
+  // Bildirim, ayarın ŞİMDİKİ değil tarama başladığı andaki halini anlatmalı
+  const [scannedWithAuth, setScannedWithAuth] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [scanId, setScanId] = useState(0); // her taramada Dashboard seçim/filtreleri sıfırlanır
 
@@ -115,6 +120,7 @@ export default function App() {
     // Reset
     resetWs();
     setScanId((prev) => prev + 1);
+    setScannedWithAuth(authConfig.enabled);
     setIsScanning(true);
     setElapsedTime(0);
     setCurrentStep(0);
@@ -169,6 +175,17 @@ export default function App() {
     };
   }, []);
 
+  // 401/403 alan istekler; metin, taramanın girişli olup olmadığına göre değişir
+  let authNotice = null;
+  if (scanStatus === "completed" && authBlocked.length > 0) {
+    const prefix = scannedWithAuth ? "authDenied" : "authBlocked";
+    authNotice = {
+      title: t(`${prefix}Title`),
+      body: format(`${prefix}Body`, { n: authBlocked.length }),
+      action: t(scannedWithAuth ? "openSettings" : "addLogin"),
+    };
+  }
+
   return (
     <div className={`relative w-full ${showLanding ? "min-h-screen" : "h-screen overflow-hidden"}`}>
       {/* Landing Screen */}
@@ -179,6 +196,22 @@ export default function App() {
       {/* Dashboard */}
       {showDashboard && (
         <div className={`fixed inset-0 h-screen w-screen overflow-hidden bg-bg z-10 flex flex-col transition-all duration-[400ms] ease-out ${dashboardReady ? "opacity-100 scale-100" : "opacity-0 scale-105 pointer-events-none"}`}>
+          <SkipLinks
+            label={t("skipLinks")}
+            links={[
+              { targetId: FINDINGS_ID, label: t("skipToFindings") },
+              { targetId: CONTEXT_ID, label: t("skipToContext") },
+              { targetId: TERMINAL_ID, label: t("skipToTerminal") },
+            ]}
+          />
+          <ScanAnnouncer
+            scanStatus={scanStatus}
+            currentStep={currentStep}
+            findingCount={[...sqliResults, ...xssResults].filter((r) => r.vulnerable).length}
+            notice={authNotice?.body}
+            t={t}
+            format={format}
+          />
           <Navbar
             targetUrl={targetUrl}
             onUrlChange={handleUrlChange}
@@ -221,6 +254,7 @@ export default function App() {
             endpoints={endpoints}
             screenshotSrc={screenshotSrc}
             authBlocked={authBlocked}
+            authNotice={authNotice}
             sqliResults={sqliResults}
             xssResults={xssResults}
             onOpenAuth={() => {

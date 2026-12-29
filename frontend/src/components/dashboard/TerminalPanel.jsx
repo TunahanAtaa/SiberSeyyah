@@ -1,103 +1,144 @@
 /**
  * components/dashboard/TerminalPanel.jsx
  * ----------------------------------------
- * Altta açılıp kapanan canlı terminal. Varsayılan açıktır; kullanıcının tercihi
- * tarayıcıda saklanır.
+ * Altta açılıp kapanan canlı terminal. İki görünümü vardır: "Önemli" (varsayılan)
+ * ve "Tümü". Açık/kapalı ve görünüm tercihi tarayıcıda saklanır.
  */
 
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ChevronDown } from "lucide-react";
+import Button from "../ui/Button";
+import Tabs, { TabPanel } from "../ui/Tabs";
 import cx from "../../utils/cx";
+import { classifyLog } from "../../utils/logLines";
 
-const STORAGE_KEY = "siberseyyah-terminal-open";
-const BODY_ID = "terminal-body";
+const OPEN_KEY = "siberseyyah-terminal-open";
+const LEVEL_KEY = "siberseyyah-terminal-level";
+const TABS_ID = "terminal";
+const BOTTOM_TOLERANCE_PX = 24;
 
-function isConfirmedLine(text) {
-  return text.includes("DOĞRULANDI") || text.includes("DOGRULANDI");
+const TONE_CLASSES = {
+  confirmed: "font-semibold text-critical",
+  error: "text-critical",
+  muted: "text-muted",
+  normal: "text-secondary",
+};
+
+function getText(log, t, format) {
+  if (!log.key) return log.raw || "";
+  const text = format(log.key, log);
+  return log.isError ? `${t("logErrorPrefix")} ${text}` : text;
 }
 
-function getTextClass(text, log) {
-  if (isConfirmedLine(text)) return "font-semibold text-critical";
-
-  // Rutin satırlar hatadan önce ayrılır: "deneniyor (hata tabanlı test)..."
-  // satırında "hata" kelimesi geçer ama hata değildir.
-  if (text.includes("deneniyor") || text.includes("[SQLi]") || text.includes("[XSS]")) {
-    return "text-muted";
-  }
-
-  if (
-    log.isError ||
-    text.includes("[HATA]") ||
-    text.includes("[ERROR]") ||
-    text.toLowerCase().includes("hata")
-  ) {
-    return "text-critical";
-  }
-
-  return "text-secondary";
-}
-
-export default function TerminalPanel({ logs, t, format }) {
+export default function TerminalPanel({ id, logs, t, format }) {
+  const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) !== "false");
+  const [level, setLevel] = useState(() => (localStorage.getItem(LEVEL_KEY) === "all" ? "all" : "important"));
+  // Kullanıcı yukarı kaydırınca false olur; yeni satırlar görünümü artık oynatmaz.
+  const [following, setFollowing] = useState(true);
   const scrollRef = useRef(null);
-  const [open, setOpen] = useState(() => localStorage.getItem(STORAGE_KEY) !== "false");
+  const lastScrollTop = useRef(0);
 
-  function toggle() {
-    localStorage.setItem(STORAGE_KEY, String(!open));
-    setOpen(!open);
+  const lines = useMemo(
+    () => logs.map((log) => ({ log, ...classifyLog(log) })).filter((line) => level === "all" || line.important),
+    [logs, level]
+  );
+
+  useLayoutEffect(() => {
+    if (following && scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [lines, open, following]);
+
+  function handleScroll(e) {
+    const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
+    const atBottom = scrollHeight - scrollTop - clientHeight < BOTTOM_TOLERANCE_PX;
+    // Yalnız yukarı hareket takibi bırakır: hızlı log akışında gecikmeli gelen
+    // kaydırma olayı "kullanıcı yukarı çıktı" sanılmamalı.
+    if (atBottom) setFollowing(true);
+    else if (scrollTop < lastScrollTop.current) setFollowing(false);
+    lastScrollTop.current = scrollTop;
   }
 
-  // Yeni log gelince (ve terminal açılınca) en alta kaydır
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [logs, open]);
+  function toggleOpen() {
+    localStorage.setItem(OPEN_KEY, String(!open));
+    setOpen(!open);
+    setFollowing(true);
+  }
+
+  function changeLevel(next) {
+    localStorage.setItem(LEVEL_KEY, next);
+    setLevel(next);
+    setFollowing(true);
+  }
 
   return (
-    <section aria-label={t("terminal")} className="mx-6 mb-4 mt-3 shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={BODY_ID}
-        onClick={toggle}
-        className="flex h-10 w-full items-center gap-2 px-4 text-xs font-semibold tracking-wide text-secondary transition-colors -outline-offset-2 hover:text-fg"
-      >
-        <ChevronDown size={16} aria-hidden="true" className={cx("transition-transform", !open && "-rotate-90")} />
-        {t("terminal")}
-      </button>
-      <div
-        id={BODY_ID}
-        ref={scrollRef}
-        hidden={!open}
-        tabIndex={0}
-        role="region"
-        aria-label={t("liveTerminal")}
-        className="h-40 overflow-y-auto border-t border-line bg-inset p-4 font-mono text-xs -outline-offset-2"
-      >
-        {logs.length === 0 && <p className="text-muted">{t("terminalEmpty")}</p>}
-        {logs.map((log, i) => {
-          let text = log.raw || "";
-          if (log.key) {
-            text = format(log.key, log);
-            if (log.isError) text = "[HATA] " + text;
-          } else if (log.msg) { // geriye dönük uyumluluk veya hala msg gönderen yerler varsa
-            text = log.msg;
-          }
+    <section
+      id={id}
+      tabIndex={-1}
+      aria-label={t("terminal")}
+      className="relative mx-6 mb-4 mt-3 shrink-0 overflow-hidden rounded-lg border border-line bg-surface"
+    >
+      {/* Görünüm sekmeleri solda durur: sağ alttaki bildirim kartları onları örtmesin */}
+      <div className="flex h-10 items-center gap-3">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={toggleOpen}
+          className="flex h-full items-center gap-2 rounded-md px-4 text-xs font-semibold tracking-wide text-secondary transition-colors -outline-offset-2 hover:text-fg"
+        >
+          <ChevronDown size={16} aria-hidden="true" className={cx("transition-transform", !open && "-rotate-90")} />
+          {t("terminal")}
+        </button>
+        {open && (
+          <Tabs
+            id={TABS_ID}
+            label={t("terminalLevel")}
+            active={level}
+            onChange={changeLevel}
+            tabs={[
+              { id: "important", label: t("levelImportant") },
+              { id: "all", label: t("filterAll") },
+            ]}
+          />
+        )}
+      </div>
 
-          return (
+      {open && (
+        <TabPanel
+          id={TABS_ID}
+          active={level}
+          ref={scrollRef}
+          tabIndex={0}
+          onScroll={handleScroll}
+          className="h-40 max-h-[20vh] overflow-y-auto border-t border-line bg-inset p-4 font-mono text-xs -outline-offset-2"
+        >
+          {logs.length === 0 && <p className="text-muted">{t("terminalEmpty")}</p>}
+          {lines.map(({ log, tone }, i) => (
             <div
               key={i}
               className={cx(
                 "mb-1 flex items-start gap-2",
-                isConfirmedLine(text) && "border-l-2 border-critical bg-critical/10 py-1 pl-2"
+                tone === "confirmed" && "border-l-2 border-critical bg-critical/10 py-1 pl-2"
               )}
             >
               <span className="shrink-0 text-muted">[{log.timestamp}]</span>
-              <span className={cx("break-all", getTextClass(text, log))}>{text}</span>
+              <span className={cx("break-all", TONE_CLASSES[tone])}>{getText(log, t, format)}</span>
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </TabPanel>
+      )}
+
+      {open && !following && (
+        <Button
+          size="sm"
+          icon={ArrowDown}
+          onClick={() => {
+            setFollowing(true);
+            scrollRef.current.focus();
+          }}
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-xl"
+        >
+          {t("scrollToBottom")}
+        </Button>
+      )}
     </section>
   );
 }

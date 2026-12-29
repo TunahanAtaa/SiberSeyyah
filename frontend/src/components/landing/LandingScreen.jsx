@@ -6,7 +6,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { Play, Terminal, Target, Network, FileText, ChevronRight, BookOpen, Sun, Moon, Layout, Languages } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import logoUrl from "../../assets/logo.png";
 import imgDashboardCompleted from "../../assets/dashboard-complated.png";
 import imgBrowserPreview from "../../assets/browser-preview.png";
@@ -336,9 +336,11 @@ const ARCH_FEATURES = [
 export default function LandingScreen({ onStart, theme, onToggleTheme, t, lang, onToggleLanguage }) {
   const [currentView, setCurrentView] = useState("landing");
   const [hiding, setHiding] = useState(false);
+  const reducedMotion = useReducedMotion();
   const [mousePos, setMousePos] = useState({ x: 500, y: 250 }); // mockup'ın düz durduğu nokta
 
   function handleMouseMove(e) {
+    if (reducedMotion) return;
     const rect = e.currentTarget.getBoundingClientRect();
     setMousePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
   }
@@ -425,7 +427,7 @@ export default function LandingScreen({ onStart, theme, onToggleTheme, t, lang, 
             <Button
               size="lg"
               className="w-full sm:w-auto"
-              onClick={() => document.getElementById("architecture")?.scrollIntoView({ behavior: "smooth" })}
+              onClick={() => document.getElementById("architecture")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" })}
             >
               {t("technicalArchitecture")}
             </Button>

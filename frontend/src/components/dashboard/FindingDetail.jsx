@@ -5,10 +5,11 @@
  * Adres bilinçli olarak bağlantı değildir: içinde çalışan bir payload olabilir.
  */
 
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import { Check, Copy } from "lucide-react";
 import { MethodBadge, SeverityBadge, UntestedBadge } from "../ui/Badge";
 import Button from "../ui/Button";
+import useCopy from "../../hooks/useCopy";
 import { getMethodLabel, getMethodText } from "../../utils/findings";
 
 function Section({ title, children }) {
@@ -22,29 +23,31 @@ function Section({ title, children }) {
 
 const MONO_BLOCK = "whitespace-pre-wrap break-all rounded-md border border-line bg-surface p-3 font-mono text-xs text-fg";
 
-export default function FindingDetail({ item, t }) {
-  const [copyState, setCopyState] = useState("idle"); // idle | copied | failed
+/** focusRequest: klavyeyle her açılışta artar ve odağı içeriğe taşır; 0 ise taşımaz. */
+export default function FindingDetail({ item, focusRequest, t }) {
+  const rootRef = useRef(null);
+  const { status: copyState, copy } = useCopy();
   const { result, category, level } = item;
   const { target, detection_method: method } = result;
   const untested = level === "untested";
 
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(target.url);
-      setCopyState("copied");
-    } catch {
-      setCopyState("failed");
-    }
-    setTimeout(() => setCopyState("idle"), 2000);
-  }
+  useEffect(() => {
+    if (focusRequest) rootRef.current.focus();
+  }, [focusRequest]);
 
   const copyLabel = { idle: "copyAddress", copied: "copied", failed: "copyFailed" }[copyState];
 
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div
+      ref={rootRef}
+      tabIndex={-1}
+      role="group"
+      aria-labelledby="finding-detail-title"
+      className="flex flex-col gap-4 p-4 -outline-offset-2"
+    >
       <div>
         {untested ? <UntestedBadge size="lg" t={t} /> : <SeverityBadge size="lg" severity={level} t={t} />}
-        <h2 className="mt-2 text-base font-semibold text-fg">{t(category === "sqli" ? "sqliKind" : "xssKind")}</h2>
+        <h2 id="finding-detail-title" className="mt-2 text-base font-semibold text-fg">{t(category === "sqli" ? "sqliKind" : "xssKind")}</h2>
         {!untested && <p className="mt-1 text-sm text-secondary">{getMethodText("reason", method, t)}</p>}
       </div>
 
@@ -53,7 +56,7 @@ export default function FindingDetail({ item, t }) {
           {target.method && <span className="mr-2 inline-block"><MethodBadge method={target.method} /></span>}
           {target.url}
         </div>
-        <Button size="sm" icon={copyState === "copied" ? Check : Copy} className="mt-2" onClick={handleCopy}>
+        <Button size="sm" icon={copyState === "copied" ? Check : Copy} className="mt-2" onClick={() => copy(target.url)}>
           <span aria-live="polite">{t(copyLabel)}</span>
         </Button>
       </Section>
