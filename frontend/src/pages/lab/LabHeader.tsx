@@ -8,6 +8,7 @@ import { formatDuration } from "../../lib/time.ts";
 import useMediaQuery, { DESKTOP } from "../../lib/useMediaQuery.ts";
 import { useScan } from "../../scan/scan.context.tsx";
 import type { ScanState, ScanStatus } from "../../scan/state.ts";
+import { IS_DEMO } from "../../scan/socket.ts";
 import { getHost } from "../../scan/targetUrl.ts";
 import Button from "../../ui/Button.tsx";
 import Mark from "../../ui/Mark.tsx";
@@ -84,7 +85,7 @@ export default function LabHeader({ unreachable, hasReport, onNewScan, onRescan,
       {scan.status !== "idle" && (
         <div className="min-w-0 flex-1 lg:flex lg:items-center lg:gap-5 lg:border-l lg:border-line lg:pl-5">
           <p className="truncate font-mono text-xs" title={scan.targetUrl}>{getHost(scan.targetUrl)}</p>
-          <Status scan={scan} />
+          {!IS_DEMO && <Status scan={scan} />}
         </div>
       )}
 

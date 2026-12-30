@@ -3,8 +3,14 @@
 import type { AuthConfig, ServerMessage, StartScanRequest } from "./protocol.ts";
 import redactSecrets from "./redactSecrets.ts";
 import type { ScanAction } from "./state.ts";
+import { isLocalTarget } from "./targetUrl.ts";
 
 export const WS_URL: string = import.meta.env.VITE_WS_URL ?? "ws://127.0.0.1:8000/ws/scan";
+
+/** İnternette yayınlanan tanıtım kopyası. Hiçbir sunucuya bağlanmaz, ziyaretçinin bilgisayarındakine de. */
+export const IS_DEMO = !import.meta.env.VITE_WS_URL && !isLocalTarget(location.origin);
+
+export const REPO_URL = "https://github.com/TunahanAtaa/SiberSeyyah";
 
 export interface ScanConfig {
   targetUrl: string;
@@ -30,6 +36,11 @@ export function openScan({ targetUrl, useTor, auth }: ScanConfig, dispatch: (act
 
   dispatch({ type: "start", now: Date.now(), targetUrl, useTor, withAuth: auth.enabled });
   log({ key: "cli_run", url: targetUrl });
+
+  if (IS_DEMO) {
+    end("disconnected");
+    return () => {};
+  }
 
   let ws: WebSocket;
   try {

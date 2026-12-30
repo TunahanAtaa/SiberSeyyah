@@ -16,6 +16,20 @@ export const uiEn: UiMessages = {
   switchLanguage: "Türkçe",
   loading: "Loading",
 
+  // İlk ziyaret uyarısı
+  disclaimerTitle: "Before you use it",
+  disclaimerPurpose: "SiberSeyyah is a university graduation project built for education and research.",
+  disclaimerPermission: "Use it only on systems you own or have explicit permission to test. Scanning without permission may be a crime.",
+  disclaimerLiability: "The tool is provided as is, without any warranty. You are responsible for the consequences of using it; the developer accepts no liability.",
+  disclaimerAccept: "I understand",
+
+  // Yayındaki tanıtım sürümü
+  demoNote: "This is a demo version. To run a scan, install the tool on your own computer.",
+  demoTitle: "Scans do not run on this site",
+  demoBody: "This is a demo version. To run a scan, install SiberSeyyah on your computer and open it there.",
+  demoRepo: "Open on GitHub",
+  demoInstall: "See the setup",
+
   setupTitle: "New scan",
   setupLead: "Enter the target and add login details if it needs them. Nothing is sent until you start the scan.",
   targetLabel: "Target address",

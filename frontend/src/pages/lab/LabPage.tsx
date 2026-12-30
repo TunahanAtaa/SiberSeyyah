@@ -7,8 +7,9 @@ import { usePreferences } from "../../app/preferences.context.tsx";
 import { countResults } from "../../scan/findings.ts";
 import downloadReport from "../../scan/report.ts";
 import { useScan } from "../../scan/scan.context.tsx";
+import { IS_DEMO, REPO_URL } from "../../scan/socket.ts";
 import { getHost } from "../../scan/targetUrl.ts";
-import Button from "../../ui/Button.tsx";
+import Button, { ButtonLink } from "../../ui/Button.tsx";
 import CopyButton from "../../ui/CopyButton.tsx";
 import Dialog from "../../ui/Dialog.tsx";
 import LabHeader from "./LabHeader.tsx";
@@ -18,6 +19,23 @@ import Workspace from "./Workspace.tsx";
 
 const SERVER_COMMAND = "uvicorn main:app";
 const TOAST_MS = 5000;
+
+function DemoOnly({ onBack }: { onBack: () => void }) {
+  const { t } = usePreferences();
+  return (
+    <main id="content" tabIndex={-1} className="flex-1 outline-none overflow-y-auto px-4 py-16 sm:px-8">
+      <div role="alert" className="mx-auto max-w-xl animate-enter">
+        <h1 className="type-wide text-2xl font-bold">{t("demoTitle")}</h1>
+        <p className="mt-3 text-base text-secondary">{t("demoBody")}</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <ButtonLink to={REPO_URL} variant="primary">{t("demoRepo")}</ButtonLink>
+          <ButtonLink to="/docs">{t("demoInstall")}</ButtonLink>
+          <Button variant="ghost" onClick={onBack}>{t("back")}</Button>
+        </div>
+      </div>
+    </main>
+  );
+}
 
 function Unreachable({ onRetry, onNewScan }: { onRetry: () => void; onNewScan: () => void }) {
   const { t } = usePreferences();
@@ -105,7 +123,7 @@ export default function LabPage() {
       {scan.status === "idle" ? (
         <SetupView />
       ) : unreachable ? (
-        <Unreachable onRetry={start} onNewScan={reset} />
+        IS_DEMO ? <DemoOnly onBack={reset} /> : <Unreachable onRetry={start} onNewScan={reset} />
       ) : (
         <Workspace key={scan.startedAt} scan={scan} onEditLogin={onEditLogin} />
       )}

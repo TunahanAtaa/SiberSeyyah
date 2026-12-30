@@ -16,6 +16,20 @@ export const uiTr = {
   switchLanguage: "English",
   loading: "Yükleniyor",
 
+  // İlk ziyaret uyarısı
+  disclaimerTitle: "Kullanmadan önce",
+  disclaimerPurpose: "SiberSeyyah, eğitim ve araştırma amacıyla geliştirilmiş bir üniversite bitirme projesidir.",
+  disclaimerPermission: "Yalnızca size ait olan ya da açık izin aldığınız sistemlerde kullanın. İzinsiz tarama suç oluşturabilir.",
+  disclaimerLiability: "Araç olduğu gibi sunulur, hiçbir garanti verilmez. Kullanımından doğan sonuçlardan kullanan kişi sorumludur; geliştirici sorumluluk kabul etmez.",
+  disclaimerAccept: "Okudum, anladım",
+
+  // Yayındaki tanıtım sürümü
+  demoNote: "Bu bir tanıtım sürümüdür. Tarama yapmak için aracı kendi bilgisayarınıza kurun.",
+  demoTitle: "Tarama bu sitede çalışmaz",
+  demoBody: "Bu bir tanıtım sürümüdür. Tarama yapmak için SiberSeyyah'ı bilgisayarınıza kurup oradan açın.",
+  demoRepo: "GitHub'da aç",
+  demoInstall: "Kurulumu gör",
+
   // Kurulum
   setupTitle: "Yeni tarama",
   setupLead: "Hedefi yazın, gerekiyorsa giriş bilgisi ekleyin. Tarama siz başlatana kadar hiçbir istek gönderilmez.",

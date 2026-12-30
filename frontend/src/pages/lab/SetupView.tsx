@@ -6,6 +6,7 @@ import { usePreferences } from "../../app/preferences.context.tsx";
 import type { MessageKey } from "../../i18n/index.ts";
 import type { AuthConfig } from "../../scan/protocol.ts";
 import { useScan } from "../../scan/scan.context.tsx";
+import { IS_DEMO, REPO_URL } from "../../scan/socket.ts";
 import { getHost, isLocalTarget, isOwnAddress, isValidTargetUrl } from "../../scan/targetUrl.ts";
 import Button, { IconButton } from "../../ui/Button.tsx";
 import Notice from "../../ui/Notice.tsx";
@@ -75,6 +76,14 @@ export default function SetupView() {
         <form onSubmit={onSubmit} noValidate>
           <h1 className="type-wide text-2xl font-bold">{t("setupTitle")}</h1>
           <p className="mt-3 max-w-xl text-base text-secondary">{t("setupLead")}</p>
+          {IS_DEMO && (
+            <div className="mt-6 max-w-xl">
+              <Notice>
+                {t("demoNote")}{" "}
+                <a href={REPO_URL} className="font-semibold underline decoration-control underline-offset-4 hover:decoration-fg">{t("demoRepo")}</a>
+              </Notice>
+            </div>
+          )}
 
           <div className="mt-10">
             <label htmlFor={urlId} className="mb-1.5 block text-sm font-semibold">{t("targetLabel")}</label>

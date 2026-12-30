@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import useScrollOnNavigate from "../lib/useScrollOnNavigate.ts";
 import Mark from "../ui/Mark.tsx";
+import Disclaimer from "./Disclaimer.tsx";
 import { usePreferences } from "./preferences.context.tsx";
 
 const LandingPage = lazy(() => import("../pages/landing/LandingPage.tsx"));
@@ -22,6 +23,7 @@ export default function App() {
   useScrollOnNavigate();
   return (
     <Suspense fallback={<PageLoading />}>
+      <Disclaimer />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/docs" element={<Navigate to="/docs/getting-started" replace />} />
