@@ -1,0 +1,57 @@
+/*
+ * TASARIM DEĞİŞKENLERİ: renklerin tek kaynağı ("R G B" biçiminde).
+ *
+ * Kaynak deniz haritasıdır: petrol = su, kâğıt = kara. Eylemler kâğıt/mürekkep
+ * tonundadır; doygun renk YALNIZCA bulgu ve hataya aittir.
+ * İndirilen rapor (scan/report.ts) bu değerlerin kopyasını taşır.
+ */
+:root {
+  color-scheme: dark;
+
+  --bg: 12 31 37;             /* #0C1F25 */
+  --surface: 18 41 48;        /* #122930 */
+  --raised: 28 56 64;         /* #1C3840 */
+  --fg: 234 241 237;          /* #EAF1ED */
+  --secondary: 177 198 196;   /* #B1C6C4 */
+  --muted: 143 168 168;       /* #8FA8A8 */
+  --line: 41 70 78;           /* #29464E */
+  --control: 108 142 146;     /* #6C8E92 */
+
+  --action: 240 226 184;      /* #F0E2B8 */
+  --action-hover: 251 241 211;/* #FBF1D3 */
+  --on-action: 16 40 47;      /* #10282F */
+
+  --clean: 126 210 166;       /* #7ED2A6 */
+  --critical: 255 129 119;    /* #FF8177 */
+  --critical-fill: 214 48 38; /* #D63026 */
+  --on-critical: 255 255 255;
+  --high: 255 163 94;         /* #FFA35E */
+  --medium: 240 204 84;       /* #F0CC54 */
+  --low: 130 192 232;         /* #82C0E8 */
+  --info: 177 198 196;        /* #B1C6C4 */
+}
+
+:root.light-theme {
+  color-scheme: light;
+
+  --bg: 231 238 236;          /* #E7EEEC */
+  --surface: 247 250 249;     /* #F7FAF9 */
+  --raised: 217 228 225;      /* #D9E4E1 */
+  --fg: 14 40 47;             /* #0E282F */
+  --secondary: 58 84 90;      /* #3A545A */
+  --muted: 78 102 107;        /* #4E666B */
+  --line: 193 208 204;        /* #C1D0CC */
+  --control: 104 130 134;     /* #688286 */
+
+  --action: 16 52 61;         /* #10343D */
+  --action-hover: 27 74 86;   /* #1B4A56 */
+  --on-action: 247 238 210;   /* #F7EED2 */
+
+  --clean: 18 101 69;         /* #126545 */
+  --critical: 176 32 22;      /* #B02016 */
+  --critical-fill: 196 38 28; /* #C4261C */
+  --high: 158 66 0;           /* #9E4200 */
+  --medium: 112 82 0;         /* #705200 */
+  --low: 24 90 138;           /* #185A8A */
+  --info: 58 84 90;           /* #3A545A */
+}

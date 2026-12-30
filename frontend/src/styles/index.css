@@ -1,0 +1,204 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/martian-mono/wdth.css";
+@import "./tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 88px;
+  }
+
+  body {
+    @apply bg-bg font-sans text-sm text-fg antialiased;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: theme("fontFamily.mono");
+    font-stretch: 75%;
+    font-variant-ligatures: none;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--action));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(var(--action) / 0.3);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--control) / 0.6) transparent;
+  }
+}
+
+@layer components {
+  .field {
+    @apply h-11 w-full rounded border border-control bg-bg px-3 text-sm text-fg transition-colors;
+  }
+
+  .field::placeholder {
+    color: rgb(var(--muted));
+  }
+
+  .field:hover:not(:disabled) {
+    @apply border-secondary;
+  }
+
+  .field:focus-visible {
+    outline-offset: -1px;
+  }
+
+  .field[aria-invalid="true"] {
+    @apply border-critical;
+  }
+
+  /* Yalnız simge taşıyan düğmelerin adı, üzerine gelince ya da odakta */
+  [data-tip] {
+    position: relative;
+  }
+
+  [data-tip]::after {
+    content: attr(data-tip);
+    @apply pointer-events-none absolute right-0 top-[calc(100%+6px)] z-50 w-max max-w-56 rounded-sm bg-fg px-2 py-1 text-xs font-medium text-bg opacity-0 transition-opacity;
+  }
+
+  @media (hover: hover) {
+    [data-tip]:hover::after {
+      @apply opacity-100 delay-300;
+    }
+  }
+
+  [data-tip]:focus-visible::after {
+    @apply opacity-100;
+  }
+
+  /* Native <dialog>: odak tuzağı, Esc ve odağın geri dönmesi tarayıcıdan gelir */
+  .dialog {
+    @apply m-auto w-[calc(100%-32px)] max-w-md rounded border border-line bg-surface p-0 text-fg;
+    opacity: 0;
+    transform: translateY(12px);
+    transition:
+      opacity 180ms ease,
+      transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      overlay 260ms allow-discrete,
+      display 260ms allow-discrete;
+  }
+
+  .dialog-full {
+    @apply m-0 h-dvh max-h-none w-screen max-w-none rounded-none border-0;
+    transform: translateX(40px);
+  }
+
+  .dialog[open] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .dialog::backdrop {
+    background: rgb(5 15 18 / 0);
+    transition:
+      background-color 180ms ease,
+      overlay 260ms allow-discrete,
+      display 260ms allow-discrete;
+  }
+
+  .dialog[open]::backdrop {
+    background: rgb(5 15 18 / 0.62);
+  }
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  .dialog-full[open] {
+    transform: translateX(40px);
+  }
+
+  .dialog[open]::backdrop {
+    background: rgb(5 15 18 / 0);
+  }
+}
+
+@layer utilities {
+  /* Archivo'nun genişlik ekseni hiyerarşiyi taşır: başlık geniş, veri dar */
+  .type-wide {
+    font-stretch: 116%;
+    letter-spacing: -0.028em;
+  }
+
+  .type-narrow {
+    font-stretch: 86%;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Açılıp kapanan bölge: yükseklik 0fr ↔ 1fr */
+  .collapsible {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 260ms;
+  }
+
+  .collapsible[data-open="true"] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+
+  .collapsible > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/* iOS, 16px altındaki alana odaklanınca sayfayı büyütür */
+@media (pointer: coarse) {
+  .field {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}

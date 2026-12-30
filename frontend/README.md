@@ -1,16 +1,28 @@
-# React + Vite
+# SiberSeyyah arayüzü
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19, TypeScript, Vite ve Tailwind CSS. Tarama sunucusuyla tek bir WebSocket üzerinden konuşur.
 
-Currently, two official plugins are available:
+```bash
+npm install
+npm run dev        # geliştirme sunucusu
+npm run build      # tip kontrolü ve üretim derlemesi
+npm run lint
+npm test           # node:test, ek bağımlılık yok
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Sunucu adresi varsayılan olarak `ws://127.0.0.1:8000/ws/scan` adresidir. Değiştirmek için derlemeden önce `VITE_WS_URL` tanımlayın.
 
-## React Compiler
+## Klasörler
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Klasör | İçerik |
+| --- | --- |
+| `src/app` | Yönlendirme, tema ve dil tercihi, hata sınırı |
+| `src/scan` | Tarama çekirdeği: mesaj tipleri, soket, durum, bulgular, yüzey, rapor. Arayüzden bağımsızdır |
+| `src/i18n` | `engine.*`: sunucunun gönderdiği anahtarlar. `ui.*`: arayüz metinleri |
+| `src/ui` | Ortak bileşenler |
+| `src/pages` | Tanıtım, belgeler ve laboratuvar |
+| `src/styles` | Renk ve ölçü değişkenleri (`tokens.css`), temel stiller |
 
-## Expanding the ESLint configuration
+`src/scan/protocol.ts` sunucu sözleşmesidir. Buradaki alan adları `backend/routers/ws_scan.py` ile aynı kalmalıdır.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+`src/pages/landing/recording.json`, bilerek açıklı yazılmış yerel test uygulamasında yapılan gerçek bir taramanın kaydıdır.

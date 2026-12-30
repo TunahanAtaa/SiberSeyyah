@@ -1,111 +1,61 @@
-// Renk değerleri src/index.css içindedir; burada yalnızca adlandırılır.
-const token = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
+// Renk değerleri src/styles/tokens.css içindedir; burada yalnızca adlandırılır.
+const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
-    // extend DEĞİL: varsayılan palet/ölçek bilinçli olarak kapalı.
+    // extend DEĞİL: varsayılan palet ve ölçek bilinçli olarak kapalı.
     colors: {
       transparent: "transparent",
       current: "currentColor",
-      white: "#FFFFFF",
       bg: token("bg"),
       surface: token("surface"),
-      inset: token("inset"),
-      fg: token("text"),
+      raised: token("raised"),
+      fg: token("fg"),
       secondary: token("secondary"),
       muted: token("muted"),
-      line: token("border"),
-      control: token("border-control"),
-      accent: {
-        DEFAULT: token("accent"),
-        hover: token("accent-hover"),
-        text: token("accent-text"),
-      },
-      "on-accent": token("on-accent"),
-      success: token("success"),
-      critical: {
-        DEFAULT: token("critical"),
-        fill: token("critical-fill"),
-      },
+      line: token("line"),
+      control: token("control"),
+      action: { DEFAULT: token("action"), hover: token("action-hover") },
+      "on-action": token("on-action"),
+      clean: token("clean"),
+      critical: { DEFAULT: token("critical"), fill: token("critical-fill") },
+      "on-critical": token("on-critical"),
       high: token("high"),
       medium: token("medium"),
       low: token("low"),
       info: token("info"),
     },
-    // 12 / 14 / 16 / 20 / 28, tanıtım başlığı 48
     fontSize: {
-      xs: ["12px", "16px"],
-      sm: ["14px", "20px"],
-      base: ["16px", "24px"],
-      lg: ["20px", "28px"],
-      xl: ["28px", "36px"],
-      "2xl": ["48px", "56px"],
+      xs: ["12px", "18px"],
+      sm: ["14px", "21px"],
+      base: ["16px", "26px"],
+      lg: ["19px", "28px"],
+      xl: ["25px", "31px"],
+      "2xl": ["clamp(28px, 3.4vw, 42px)", "1.12"],
+      hero: ["clamp(38px, 6.3vw, 86px)", "1.07"],
     },
-    // 4 rozet, 8 kontrol, 12 panel, tam: anahtar/nokta
-    borderRadius: {
-      none: "0",
-      sm: "4px",
-      md: "8px",
-      lg: "12px",
-      full: "9999px",
-    },
+    borderRadius: { none: "0", sm: "3px", DEFAULT: "6px", full: "9999px" },
+    screens: { sm: "560px", md: "768px", lg: "1024px", xl: "1280px" },
     extend: {
-      // Inter: arayüz. JetBrains Mono: yalnız URL, parametre, kanıt, log, sayı.
       fontFamily: {
-        sans: ["Inter", "sans-serif"],
-        mono: ["JetBrains Mono", "monospace"],
+        sans: ["Archivo Variable", "Archivo", "system-ui", "sans-serif"],
+        mono: ["Martian Mono Variable", "ui-monospace", "Consolas", "monospace"],
       },
-      // Hareket token'ları — motion.js ile aynı değerler.
-      transitionDuration: {
-        micro: "130ms",
-        base: "220ms",
-      },
-      transitionTimingFunction: {
-        standard: "cubic-bezier(0.4, 0, 0.2, 1)",
-        out: "cubic-bezier(0.16, 1, 0.3, 1)",
-      },
-      boxShadow: {
-        panel: "0 1px 2px rgb(0 0 0 / 0.16), 0 10px 28px -20px rgb(0 0 0 / 0.55)",
-      },
+      transitionDuration: { DEFAULT: "140ms", slow: "260ms" },
+      transitionTimingFunction: { DEFAULT: "cubic-bezier(0.3, 0, 0.1, 1)", out: "cubic-bezier(0.16, 1, 0.3, 1)" },
       animation: {
-        "scan-line": "scan 2.5s linear infinite",
-        "fade-in": "fade-in 150ms ease-out",
-        "fade-up": "fade-up 220ms cubic-bezier(0.16, 1, 0.3, 1) both",
-        "pulse-soft": "pulse-soft 1.8s ease-in-out infinite",
-        pop: "pop 220ms cubic-bezier(0.16, 1, 0.3, 1)",
-        shimmer: "shimmer 1.4s ease-in-out infinite",
+        enter: "enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both",
+        "row-in": "row-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both",
+        sound: "sound 420ms cubic-bezier(0.16, 1, 0.3, 1) both",
+        ping: "ping-ring 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite",
       },
       keyframes: {
-        scan: {
-          "0%": { top: "-5%" },
-          "100%": { top: "105%" },
-        },
-        "fade-in": {
-          from: { opacity: "0" },
-          to: { opacity: "1" },
-        },
-        "fade-up": {
-          from: { opacity: "0", transform: "translateY(6px)" },
-          to: { opacity: "1", transform: "none" },
-        },
-        "pulse-soft": {
-          "0%, 100%": { opacity: "1", transform: "scale(1)" },
-          "50%": { opacity: "0.55", transform: "scale(0.82)" },
-        },
-        pop: {
-          "0%": { transform: "scale(1)" },
-          "45%": { transform: "scale(1.22)" },
-          "100%": { transform: "scale(1)" },
-        },
-        shimmer: {
-          "0%": { backgroundPosition: "200% 0" },
-          "100%": { backgroundPosition: "-200% 0" },
-        },
+        enter: { from: { opacity: "0", transform: "translateY(8px)" } },
+        "row-in": { from: { gridTemplateRows: "0fr", opacity: "0" }, to: { gridTemplateRows: "1fr", opacity: "1" } },
+        sound: { from: { transform: "scaleY(0)" } },
+        "ping-ring": { from: { transform: "scale(1)", opacity: "0.7" }, to: { transform: "scale(2.6)", opacity: "0" } },
       },
     },
   },

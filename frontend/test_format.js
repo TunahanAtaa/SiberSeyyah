@@ -1,4 +1,4 @@
-import { formatT } from './src/i18n/translations.js';
+import { translate as formatT } from './src/i18n/index.ts';
 
 const tr_page_stats = formatT('tr', 'page_stats', { title: "Test", form_inventory: [1,2,3] });
 const tr_crawling = formatT('tr', 'crawling', { current_url: "http://localhost/search", pages_crawled: 2 });
