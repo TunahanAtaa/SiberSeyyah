@@ -24,7 +24,7 @@ logging.basicConfig(
     format="%(asctime)s  [%(levelname)-8s]  %(name)s — %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
 )
-logger = logging.getLogger("eduscan.main")
+logger = logging.getLogger("siberseyyah.main")
 
 
 # --------------------------------------------------------------------------- #
@@ -34,9 +34,9 @@ logger = logging.getLogger("eduscan.main")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Başlangıç ve kapanış kancaları."""
-    logger.info("EduScan backend başlatıldı.")
+    logger.info("SiberSeyyah backend başlatıldı.")
     yield
-    logger.info("EduScan backend kapatılıyor.")
+    logger.info("SiberSeyyah backend kapatılıyor.")
 
 
 # --------------------------------------------------------------------------- #
@@ -44,8 +44,8 @@ async def lifespan(app: FastAPI):
 # --------------------------------------------------------------------------- #
 
 app = FastAPI(
-    title="EduScan Enterprise API",
-    description="Dinamik Zafiyet Analiz ve Davranışsal Güvenlik Test Platformu",
+    title="SiberSeyyah API",
+    description="Web uygulamalarında SQL Injection ve XSS arayan dinamik güvenlik analizi aracı",
     version="0.1.0",
     lifespan=lifespan,
 )
@@ -74,4 +74,4 @@ app.include_router(ws_router, tags=["WebSocket"])
 @app.get("/health", summary="Sağlık kontrolü")
 async def health_check() -> dict:
     """Servisin ayakta olup olmadığını doğrular."""
-    return {"status": "ok", "service": "EduScan Enterprise API"}
+    return {"status": "ok", "service": "SiberSeyyah API"}

@@ -263,7 +263,7 @@ async def test_sqli_get_target(client: httpx.AsyncClient, target: dict, headers:
                     f"(baseline durum: {baseline_status})."
                 )
                 inject_signal = True
-                yield _log(f"[SQLi] '{url}' → '{param}' parametresinde ZAFİYET DOĞRULANDI (hata tabanlı).")
+                yield _log(f"[SQLi] '{url}' → '{param}' parametresinde GÜÇLÜ BELİRTİ bulundu (hata tabanlı).")
                 break
 
             # Zafiyet olarak işaretlemesek de, tek tırnak gibi bir payload
@@ -289,7 +289,7 @@ async def test_sqli_get_target(client: httpx.AsyncClient, target: dict, headers:
                             f"FALSE payload uzunluk={false_len}."
                         )
                         inject_signal = True
-                        yield _log(f"[SQLi] '{url}' → '{param}' parametresinde ZAFİYET DOĞRULANDI (boolean tabanlı).")
+                        yield _log(f"[SQLi] '{url}' → '{param}' parametresinde GÜÇLÜ BELİRTİ bulundu (boolean tabanlı).")
             except Exception:
                 pass
 

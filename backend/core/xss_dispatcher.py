@@ -521,7 +521,6 @@ async def run_xss_tests(injection_targets: list, storage_state: dict = None,
                     for param in param_names:
                         if nav_count >= XSS_URL_NAV_BUDGET:
                             budget_hit = True
-                            yield _log("[XSS] URL tabanlı test bütçesi doldu, kalan kombinasyonlar atlandı.")
                             break
 
                         token = _rand_token()
@@ -579,6 +578,10 @@ async def run_xss_tests(injection_targets: list, storage_state: dict = None,
                             for msg in record_result(results, finding, "xss"):
                                 yield msg
                             yield _log(f"[XSS] '{param}' ({loc_label}) üzerinde ZAFİYET DOĞRULANDI (URL tabanlı DOM-XSS, {hit_vec}).")
+
+                # Döngüden nerede çıkılırsa çıkılsın kapsam eksiği bir kez bildirilir
+                if budget_hit:
+                    yield json.dumps({"type": "log", "key": "xss_budget_reached", "limit": XSS_URL_NAV_BUDGET})
         finally:
             await browser.close()
 
