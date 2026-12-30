@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers.ws_scan import router as ws_router
+from routers.ws_scan import LOCAL_ORIGIN, router as ws_router
 
 # --------------------------------------------------------------------------- #
 # Logging yapılandırması
@@ -50,11 +50,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS — geliştirme ortamında tüm originsları izin ver;
-# production'da origins listesini kısıtla.
+# CORS: yalnızca bu bilgisayardan açılan sayfalar
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origin_regex=LOCAL_ORIGIN,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

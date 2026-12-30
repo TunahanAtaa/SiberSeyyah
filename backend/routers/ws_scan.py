@@ -9,6 +9,7 @@ scanner motoru asenkron olarak sonuçları akışla geri iletir.
 
 import json
 import logging
+import re
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from typing import Optional
@@ -19,6 +20,10 @@ from core.scanner import run_scan
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+# Paneli yalnızca bu bilgisayardan açılan sayfalar kullanabilir. WebSocket'e CORS
+# uygulanmaz; bu denetim olmasa ziyaret edilen herhangi bir site tarama başlatabilirdi.
+LOCAL_ORIGIN = r"https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?"
 
 
 # --------------------------------------------------------------------------- #
@@ -66,6 +71,13 @@ async def ws_scan(websocket: WebSocket) -> None:
       4. Tarama bitince {"type": "status", "key": "completed"}, hata aldıysa
          {"type": "status", "key": "failed"} gönderilir.
     """
+    # Tarayıcı Origin başlığını her zaman gönderir; komut satırı araçlarında yoktur
+    origin = websocket.headers.get("origin")
+    if origin is not None and not re.fullmatch(LOCAL_ORIGIN, origin):
+        logger.warning("Yerel olmayan sayfadan gelen bağlantı reddedildi: %r", origin)
+        await websocket.close(code=1008)
+        return
+
     await websocket.accept()
     logger.info("Yeni WebSocket bağlantısı kabul edildi.")
 
