@@ -26,6 +26,7 @@ const IMPORTANT_KEYS = new Set([
   "dispatcher_completed",
   "xss_dispatcher_started",
   "xss_dispatcher_completed",
+  "xss_budget_reached",
   "auth_attempt",
   "auth_success",
   "auth_hint_shown",
@@ -45,11 +46,11 @@ function classifyKey(log: LogEntry): { tone: LogTone; important: boolean } {
 
 /** Sunucudan hazır metin olarak gelen satırlar (yalnız Türkçe). */
 function classifyText(text: string, isError?: boolean): { tone: LogTone; important: boolean } {
-  if (text.includes("DOĞRULANDI")) return { tone: "confirmed", important: true };
+  if (text.includes("DOĞRULANDI") || text.includes("GÜÇLÜ BELİRTİ")) return { tone: "confirmed", important: true };
 
   // Motor satırları hatadan önce ayrılır: "deneniyor (hata tabanlı test)..." hata değildir.
   if (text.includes("[SQLi]") || text.includes("[XSS]")) {
-    const coverageGap = text.includes("test edilemedi") || text.includes("bütçesi doldu");
+    const coverageGap = text.includes("test edilemedi");
     return { tone: coverageGap ? "normal" : "muted", important: coverageGap };
   }
 

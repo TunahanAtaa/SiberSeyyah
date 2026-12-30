@@ -6,13 +6,13 @@ import { usePreferences } from "../../app/preferences.context.tsx";
 import type { MessageKey } from "../../i18n/index.ts";
 import type { AuthConfig } from "../../scan/protocol.ts";
 import { useScan } from "../../scan/scan.context.tsx";
-import { getHost, isLocalTarget, isValidTargetUrl } from "../../scan/targetUrl.ts";
+import { getHost, isLocalTarget, isOwnAddress, isValidTargetUrl } from "../../scan/targetUrl.ts";
 import Button, { IconButton } from "../../ui/Button.tsx";
 import Notice from "../../ui/Notice.tsx";
 import Switch from "../../ui/Switch.tsx";
 
-const QUICK_TARGETS = ["http://localhost:3000/", "http://localhost:5173/"];
-const PLAN: MessageKey[] = ["planCrawl", "planSqli", "planXss", "planWrites"];
+const QUICK_TARGETS = ["http://localhost:3000/", "http://localhost:5173/"].filter((url) => !isOwnAddress(url, location.origin));
+const PLAN: MessageKey[] = ["planCrawl", "planSqli", "planXss"];
 
 function Field({ label, hint, action, ...props }: { label: string; hint?: string; action?: ReactNode } & ComponentProps<"input">) {
   const id = useId();
@@ -56,8 +56,13 @@ export default function SetupView() {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!isValidTargetUrl(targetUrl)) {
-      setError(targetUrl.trim() ? "targetInvalid" : "targetRequired");
+    const problem = !targetUrl.trim()
+      ? "targetRequired"
+      : !isValidTargetUrl(targetUrl)
+        ? "targetInvalid"
+        : isOwnAddress(targetUrl, location.origin) ? "targetSelf" : null;
+    if (problem) {
+      setError(problem);
       urlRef.current?.focus();
       return;
     }
@@ -132,7 +137,7 @@ export default function SetupView() {
                   />
                   <p className="text-sm text-muted sm:col-span-2">{t("authPrivacy")}</p>
                   {(!auth.username || !auth.password) && (
-                    <div className="sm:col-span-2"><Notice>{t("authEmpty")}</Notice></div>
+                    <div className="sm:col-span-2"><Notice tone="warning">{t("authEmpty")}</Notice></div>
                   )}
                 </div>
               </div>
@@ -146,9 +151,14 @@ export default function SetupView() {
               label={t("torLabel")}
               hint={t("torHint")}
             />
-            {useTor && isLocalTarget(targetUrl) && (
-              <div role="status" className="mt-4"><Notice tone="warning">{t("torLocal")}</Notice></div>
-            )}
+            <div role="status">
+              {useTor && (
+                <div className="mt-4 space-y-3">
+                  <Notice tone="warning">{t("torWarning")}</Notice>
+                  {isLocalTarget(targetUrl) && <Notice tone="warning">{t("torLocal")}</Notice>}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -159,9 +169,15 @@ export default function SetupView() {
 
         <aside aria-labelledby="plan-title" className="lg:border-l lg:border-line lg:pl-10">
           <h2 id="plan-title" className="text-base font-bold">{t("planTitle")}</h2>
-          <ul className="mt-3 text-sm text-secondary">
-            {PLAN.map((key) => <li key={key} className="border-t border-line py-3 first:border-t-0">{t(key)}</li>)}
-          </ul>
+          <p className="mt-3 text-sm font-semibold">{t("planWrites")}</p>
+          <ol className="mt-4 text-sm text-secondary">
+            {PLAN.map((key, index) => (
+              <li key={key} className="flex gap-3 border-t border-line py-3">
+                <span className="tabular font-semibold text-muted">{index + 1}</span>
+                {t(key)}
+              </li>
+            ))}
+          </ol>
         </aside>
       </div>
     </main>

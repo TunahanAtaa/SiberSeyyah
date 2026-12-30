@@ -1,6 +1,6 @@
 /** Tarama başladıktan sonraki çalışma alanı. Her taramada yeniden kurulur. */
 
-import { Image as ImageIcon, ListTree, ScrollText, ShieldAlert } from "lucide-react";
+import { Image as ImageIcon, Flag, ListTree, ScrollText } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import ErrorBoundary from "../../app/ErrorBoundary.tsx";
@@ -67,6 +67,8 @@ export default function Workspace({ scan, onEditLogin }: { scan: ScanState; onEd
     focusRequest,
   };
 
+  const ended = scan.status !== "scanning";
+
   const items = useMemo(() => buildFindingItems(scan.results), [scan.results]);
   const confirmed = items.filter((item) => item.level !== "untested");
   const placed = useMemo(
@@ -82,7 +84,7 @@ export default function Workspace({ scan, onEditLogin }: { scan: ScanState; onEd
   }
 
   const tabs: TabItem<View>[] = [
-    { id: "findings", label: t("viewFindings"), icon: ShieldAlert, count: confirmed.length },
+    { id: "findings", label: t("viewFindings"), icon: Flag, count: confirmed.length },
     { id: "surface", label: t("viewSurface"), icon: ListTree },
     { id: "preview", label: t("viewPreview"), icon: ImageIcon },
   ];
@@ -97,6 +99,8 @@ export default function Workspace({ scan, onEditLogin }: { scan: ScanState; onEd
           findings={placed}
           length={scan.logs.length}
           live={scan.status === "scanning"}
+          cut={ended && scan.status !== "completed"}
+          duration={ended ? scan.duration : undefined}
           selectedId={selection.id}
           onSelect={select}
           compact={!isDesktop}
@@ -134,7 +138,7 @@ export default function Workspace({ scan, onEditLogin }: { scan: ScanState; onEd
 
       {isDesktop ? (
         <ErrorBoundary>
-          <LogPanel logs={scan.logs} docked />
+          <LogPanel logs={scan.logs} docked finished={scan.status === "completed"} />
         </ErrorBoundary>
       ) : (
         <Tabs name="lab" label={t("views")} items={tabs} active={view} onChange={setView} variant="bar" />

@@ -3,14 +3,17 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { buildFindingItems, countResults } from "../src/scan/findings.ts";
+import { formatSpan } from "../src/lib/time.ts";
+import { translate } from "../src/i18n/index.ts";
+import { buildFindingItems, countResults, getCertainty, getDisplayPath, getParamLabel } from "../src/scan/findings.ts";
 import { classifyLog, splitTag } from "../src/scan/logs.ts";
 import type { ServerMessage, TestResult } from "../src/scan/protocol.ts";
 import redactSecrets from "../src/scan/redactSecrets.ts";
 import { buildHtmlReport } from "../src/scan/report.ts";
 import { IDLE_STATE, scanReducer, type ScanState } from "../src/scan/state.ts";
 import { buildSurfaceRows, buildSurfaceTree } from "../src/scan/surface.ts";
-import { isLocalTarget, isValidTargetUrl } from "../src/scan/targetUrl.ts";
+import { isLocalTarget, isOwnAddress, isValidTargetUrl } from "../src/scan/targetUrl.ts";
+import { layoutTrack } from "../src/ui/trackLayout.ts";
 
 const recording = JSON.parse(readFileSync(new URL("../src/pages/landing/recording.json", import.meta.url), "utf8")) as {
   target: string;
@@ -140,4 +143,62 @@ test("rapor hedeften gelen değerleri kaçışlar ve yarım taramayı belirtir",
   assert.ok(!html.includes("<img"));
   assert.ok(html.includes("Tarama tamamlanmadı"));
   assert.ok(!buildHtmlReport(play(), "en").includes("did not finish"));
+});
+
+test("rapor kapsamı ve kesinliği yazar, görülmeyeni güvenli saymaz", () => {
+  const scan = receive(
+    start(),
+    { type: "finding", category: "sqli", data: result({ detection_method: "error_based", severity: "high" }) },
+    { type: "log", key: "xss_budget_reached", limit: 120 },
+  );
+  const html = buildHtmlReport(scanReducer(scan, { type: "end", now: 5000, status: "completed" }), "tr");
+  assert.ok(html.includes("Güçlü belirti") && html.includes("120 sayfa açılışıyla") && html.includes("Zafiyet görülmedi"));
+  assert.ok(!html.includes("<dt>Güvenli"));
+});
+
+test("kesinlik önemden ayrıdır", () => {
+  assert.equal(getCertainty(result({ detection_method: "error_based", severity: "high" })), "strong");
+  assert.equal(getCertainty(result({ detection_method: "dom_execution", severity: "medium" })), "proven");
+  assert.equal(getCertainty(result({ vulnerable: false })), null);
+});
+
+test("listede deneme metni ve iç adlar görünmez", () => {
+  const site = "http://localhost:5173/";
+  const path = (url: string, param_source = "query") => getDisplayPath({ url, param_source }, site);
+  assert.equal(path("http://localhost:5173/dashboard?x=%3Cimg%3E#a", "url_dom_xss"), "/dashboard");
+  assert.equal(path("http://localhost:5173/#/ara?q=%3Cimg%3E", "url_dom_xss"), "/#/ara");
+  assert.equal(path("http://localhost:3101/api/search"), "localhost:3101/api/search");
+  const t = (key: Parameters<typeof translate>[1], data?: Record<string, unknown>) => translate("tr", key, data);
+  assert.equal(getParamLabel("__field_0_1", t), "Adsız alan (1. form, 2. alan)");
+  assert.equal(getParamLabel("q", t), "q");
+});
+
+test("arayüz kendi adresini hedef saymaz", () => {
+  assert.ok(isOwnAddress("http://127.0.0.1:5180/scan", "http://localhost:5180"));
+  assert.ok(!isOwnAddress("http://localhost:5173/", "http://localhost:5180"));
+  assert.ok(!isOwnAddress("https://example.com:5180", "http://localhost:5180"));
+});
+
+test("süre saat gibi değil süre gibi yazılır", () => {
+  assert.equal(formatSpan(400, "tr"), "1 sn");
+  assert.equal(formatSpan(227_000, "tr"), "3 dk 47 sn");
+  assert.equal(formatSpan(120_000, "en"), "2 min");
+});
+
+test("çizgide iğneler kendi aşamasında kalır ve üst üste binmez", () => {
+  const starts = [0, 40, 200];
+  const pins = [50, 90, 100, 198, 210, 211, 212, 290, 299];
+  for (const width of [328, 358, 700, 1300]) {
+    const { bounds, pinX, toX } = layoutTrack({ starts, pins, domain: 300, length: 300, width });
+    assert.ok(Math.abs(bounds.at(-1)! - width) < 0.01);
+    pins.forEach((at, i) => {
+      const phase = starts.findLastIndex((from) => from <= at);
+      assert.ok(pinX[i]! >= bounds[phase]! && pinX[i]! <= bounds[phase + 1]!, `${width}px, iğne ${i}`);
+      if (i > 0) assert.ok(pinX[i]! - pinX[i - 1]! >= 12, `${width}px, aralık ${i}`);
+    });
+    assert.equal(toX(300), bounds.at(-1));
+  }
+  // Sürerken iğne çizginin ulaştığı noktayı geçmez
+  const live = layoutTrack({ starts, pins: pins.slice(0, 5), domain: 240, length: 211, width: 1300 });
+  assert.ok(live.pinX.at(-1)! <= live.toX(211));
 });

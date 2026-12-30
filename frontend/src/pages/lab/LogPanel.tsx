@@ -20,9 +20,18 @@ const BOTTOM_TOLERANCE_PX = 24;
 
 type LogLevel = "important" | "all";
 
-export default function LogPanel({ logs, docked }: { logs: LogEntry[]; docked?: boolean }) {
+interface Props {
+  logs: LogEntry[];
+  docked?: boolean;
+  /** Sorunsuz biten taramada günlük kendiliğinden kapanır; yer kanıta kalır. */
+  finished?: boolean;
+}
+
+export default function LogPanel({ logs, docked, finished }: Props) {
   const { t, lang } = usePreferences();
-  const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) !== "false");
+  // null: kullanıcı bu taramada henüz dokunmadı
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const open = choice ?? (!finished && localStorage.getItem(OPEN_KEY) !== "false");
   const [level, setLevel] = useState<LogLevel>(() => (localStorage.getItem(LEVEL_KEY) === "all" ? "all" : "important"));
   // Kullanıcı yukarı kaydırınca false olur; yeni satırlar görünümü artık oynatmaz
   const [following, setFollowing] = useState(true);
@@ -45,8 +54,9 @@ export default function LogPanel({ logs, docked }: { logs: LogEntry[]; docked?: 
   }
 
   function toggle() {
-    localStorage.setItem(OPEN_KEY, String(!open));
-    setOpen(!open);
+    // Biten taramada günlüğe bakmak sonraki taramaların tercihini değiştirmez
+    if (!finished) localStorage.setItem(OPEN_KEY, String(!open));
+    setChoice(!open);
   }
 
   function changeLevel(next: LogLevel) {

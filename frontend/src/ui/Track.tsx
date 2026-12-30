@@ -1,22 +1,22 @@
 /**
  * İskandil çizgisi: taramanın kendisi. Yatay eksen motorun attığı adımlar
  * (günlük satırı), düşey eksen bulgunun önemidir. Gerçek bir yüzde olmadığı için
- * çizgi sürerken sağda pay bırakılır, bitince tam oturur.
+ * çizgi sürerken (ve yarıda kaldıysa) sağda pay bırakılır, bitince tam oturur.
  */
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { usePreferences } from "../app/preferences.context.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import cx from "../lib/cx.ts";
-import { formatDuration } from "../lib/time.ts";
+import { formatSpan } from "../lib/time.ts";
 import { getTargetPath, type FindingItem, type Level } from "../scan/findings.ts";
 import type { Moment, Phase, ScanState } from "../scan/state.ts";
 import { LEVEL_STYLE } from "./levelStyle.ts";
+import { layoutTrack } from "./trackLayout.ts";
 
 const PHASE_LABELS: Record<Phase, MessageKey> = { crawl: "phaseCrawl", sqli: "phaseSqli", xss: "phaseXss" };
 const BASE_LANES: Level[] = ["medium", "high", "critical"];
 const MIN_LIVE_LENGTH = 48;
-const MARKER_GAP = 22; // px; aynı anda gelen bulgular üst üste binmez
 
 interface Props {
   phases: ScanState["phases"];
@@ -25,6 +25,10 @@ interface Props {
   /** Şu ana kadar atılan adım sayısı. */
   length: number;
   live: boolean;
+  /** Yarıda kalan tarama: çizgi ulaştığı yerde biter, gerisi kesikli kalır. */
+  cut?: boolean;
+  /** Biten taramanın toplam süresi; son aşamanın süresi bundan hesaplanır. */
+  duration?: number;
   /** Tekrar oynatmada toplam uzunluk baştan bellidir. */
   total?: number;
   selectedId?: string | null;
@@ -32,17 +36,8 @@ interface Props {
   compact?: boolean;
 }
 
-/** Yakın düşen işaretleri sağa iter, sağ kenardan taşarsa geri sıkıştırır. */
-function spread(positions: number[], width: number): number[] {
-  const placed: number[] = [];
-  for (const x of positions) placed.push(Math.max(x, (placed.at(-1) ?? -Infinity) + MARKER_GAP));
-  let limit = width - MARKER_GAP / 2;
-  for (let i = placed.length - 1; i >= 0 && placed[i]! > limit; i--, limit -= MARKER_GAP) placed[i] = limit;
-  return placed;
-}
-
-export default function Track({ phases, pages, findings, length, live, total, selectedId, onSelect, compact }: Props) {
-  const { t } = usePreferences();
+export default function Track({ phases, pages, findings, length, live, cut, duration, total, selectedId, onSelect, compact }: Props) {
+  const { t, lang } = usePreferences();
   const plotRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
 
@@ -54,8 +49,7 @@ export default function Track({ phases, pages, findings, length, live, total, se
     return () => observer.disconnect();
   }, []);
 
-  const domain = total ?? (live ? Math.max(MIN_LIVE_LENGTH, length * 1.14) : Math.max(1, length));
-  const toX = (at: number) => (Math.min(at, domain) / domain) * width;
+  const domain = total ?? (live || cut ? Math.max(MIN_LIVE_LENGTH, length * 1.14) : Math.max(1, length));
 
   const present = new Set(findings.map(({ item }) => item.level));
   const lanes = [...(["unclassified", "info", "low"] as Level[]).filter((level) => present.has(level)), ...BASE_LANES];
@@ -65,7 +59,13 @@ export default function Track({ phases, pages, findings, length, live, total, se
   const height = surfaceY + lanes.length * laneGap + 14;
 
   const ordered = findings.toSorted((a, b) => a.at - b.at);
-  const xs = spread(ordered.map(({ at }) => toX(at)), width);
+  const { toX, bounds, pinX } = layoutTrack({
+    starts: phases.map(({ at }) => at),
+    pins: ordered.map(({ at }) => at),
+    domain,
+    length,
+    width,
+  });
   const head = toX(length);
 
   return (
@@ -94,10 +94,10 @@ export default function Track({ phases, pages, findings, length, live, total, se
           />
         ))}
 
-        {phases.map(({ phase, at, t: time }, index) => {
-          const x = toX(at);
-          const next = phases[index + 1];
-          const room = (next ? toX(next.at) : width) - x;
+        {phases.map(({ phase, t: time }, index) => {
+          const x = bounds[index]!;
+          const room = bounds[index + 1]! - x;
+          const end = phases[index + 1]?.t ?? duration;
           return (
             <div
               key={phase}
@@ -106,7 +106,7 @@ export default function Track({ phases, pages, findings, length, live, total, se
             >
               <p className="type-narrow flex gap-2 overflow-hidden whitespace-nowrap pl-2 text-xs font-semibold text-fg">
                 <span className="truncate">{t(PHASE_LABELS[phase])}</span>
-                {room > 130 && <span className="tabular font-medium text-muted">{formatDuration(time)}</span>}
+                {end !== undefined && room > 150 && <span className="tabular font-medium text-muted">{formatSpan(end - time, lang)}</span>}
               </p>
             </div>
           );
@@ -156,7 +156,7 @@ export default function Track({ phases, pages, findings, length, live, total, se
               disabled={!onSelect}
               onClick={() => onSelect?.(item.id)}
               className={cx("group absolute left-0 w-[22px] transition-transform duration-slow ease-out", text)}
-              style={{ top: surfaceY, height: depth + 11, transform: `translateX(${xs[index]! - 11}px)` }}
+              style={{ top: surfaceY, height: depth + 11, transform: `translateX(${pinX[index]! - 11}px)` }}
             >
               <span className="absolute inset-x-0 top-0 mx-auto block w-px origin-top animate-sound bg-current" style={{ height: depth }} />
               <span

@@ -3,9 +3,11 @@
  *
  * Kaynak deniz haritasıdır: petrol = su, kâğıt = kara. Eylemler kâğıt/mürekkep
  * tonundadır; doygun renk YALNIZCA bulgu ve hataya aittir.
+ * .deep: açık temada da koyu değerleri kullanan bölüm (landing'deki su).
  * İndirilen rapor (scan/report.ts) bu değerlerin kopyasını taşır.
  */
-:root {
+:root,
+.deep {
   color-scheme: dark;
 
   --bg: 12 31 37;             /* #0C1F25 */
@@ -15,6 +17,7 @@
   --secondary: 177 198 196;   /* #B1C6C4 */
   --muted: 143 168 168;       /* #8FA8A8 */
   --line: 41 70 78;           /* #29464E */
+  --deep: 16 52 61;           /* #10343D */
   --control: 108 142 146;     /* #6C8E92 */
 
   --action: 240 226 184;      /* #F0E2B8 */

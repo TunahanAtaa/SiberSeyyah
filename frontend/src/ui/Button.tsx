@@ -7,6 +7,8 @@ const VARIANTS = {
   primary: "bg-action text-on-action hover:bg-action-hover",
   secondary: "border border-control text-fg hover:border-fg hover:bg-raised",
   ghost: "text-secondary hover:bg-raised hover:text-fg",
+  // Sayfadaki dolu kırmızı bulgulara aittir; "Durdur" onlarla yarışmaz
+  dangerOutline: "border border-critical text-critical hover:bg-critical/10 [&>svg]:fill-current",
   danger: "bg-critical-fill text-on-critical hover:brightness-110",
 };
 

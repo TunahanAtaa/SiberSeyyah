@@ -1,17 +1,18 @@
 /** Bulgu listesi ve filtreleri; masaüstünde sağda detay, mobilde tam ekran. */
 
-import { ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { usePreferences } from "../../app/preferences.context.tsx";
 import type { MessageKey, Translate } from "../../i18n/index.ts";
 import cx from "../../lib/cx.ts";
 import useRovingList, { focusRow } from "../../lib/useRovingList.ts";
-import { countResults, getTargetPath, LEVELS, METHOD_KEYS, toMethod, type FindingItem, type Level } from "../../scan/findings.ts";
+import { countResults, getCertainty, getDisplayPath, getParamLabel, LEVELS, METHOD_KEYS, toMethod, type FindingItem, type Level } from "../../scan/findings.ts";
 import type { Category } from "../../scan/protocol.ts";
 import type { Phase, ScanState } from "../../scan/state.ts";
 import Button, { IconButton } from "../../ui/Button.tsx";
 import Dialog from "../../ui/Dialog.tsx";
 import { LEVEL_STYLE } from "../../ui/levelStyle.ts";
+import CertaintyTag from "../../ui/CertaintyTag.tsx";
 import { SeverityLabel, SoundingIcon } from "../../ui/Severity.tsx";
 import FindingDetail from "./FindingDetail.tsx";
 import Summary from "./Summary.tsx";
@@ -36,10 +37,16 @@ function getMethodName(item: FindingItem, t: Translate): string {
   return method ? t(METHOD_KEYS[method]) : (item.result.detection_method ?? "");
 }
 
+/** Listede önce sonuç okunur; yöntemi bilmeyen de ne olduğunu anlar. */
+function getTitle(item: FindingItem, t: Translate): string {
+  const method = toMethod(item.result.detection_method);
+  return method && item.level !== "untested" ? t(`title_${method}`) : getMethodName(item, t);
+}
+
 function matches(item: FindingItem, query: string, t: Translate): boolean {
   if (!query) return true;
   const { target, evidence } = item.result;
-  return [target.url, target.param_name, getMethodName(item, t), evidence].some((text) => text?.toLowerCase().includes(query));
+  return [target.url, target.param_name, getParamLabel(target.param_name, t), getTitle(item, t), getMethodName(item, t), evidence].some((text) => text?.toLowerCase().includes(query));
 }
 
 function LevelFilters({ counts, active, onChange }: { counts: Record<Level, number>; active: Level | null; onChange: (level: Level | null) => void }) {
@@ -71,8 +78,9 @@ function LevelFilters({ counts, active, onChange }: { counts: Record<Level, numb
   );
 }
 
-function Row({ item, selected, fresh, onSelect, rowProps }: {
+function Row({ item, targetUrl, selected, fresh, onSelect, rowProps }: {
   item: FindingItem;
+  targetUrl: string;
   selected: boolean;
   fresh: boolean;
   onSelect: Selection["select"];
@@ -80,7 +88,8 @@ function Row({ item, selected, fresh, onSelect, rowProps }: {
 }) {
   const { t } = usePreferences();
   const { target } = item.result;
-  const path = getTargetPath(target.url);
+  const path = getDisplayPath(target, targetUrl);
+  const param = getParamLabel(target.param_name, t);
   return (
     <li className={cx("grid", fresh && "animate-row-in")}>
       <div className="min-h-0 overflow-hidden">
@@ -97,10 +106,15 @@ function Row({ item, selected, fresh, onSelect, rowProps }: {
         >
           <SeverityLabel level={item.level} className="text-sm" />
           <span className="min-w-0">
-            <span className="block truncate font-mono text-xs leading-[21px]" title={path}>{path}</span>
-            <span className="type-narrow block text-sm text-secondary sm:truncate">
-              <span className="font-semibold">{CATEGORY_LABELS[item.category]}</span> {getMethodName(item, t)}
-              {target.param_name && <span className="ml-3 font-mono text-xs text-muted">{target.param_name}</span>}
+            <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-sm font-semibold">{getTitle(item, t)}</span>
+              <span className="type-narrow text-sm text-muted">{CATEGORY_LABELS[item.category]}</span>
+              {/* Çoğu bulgu kanıtlıdır; listede yalnızca istisna yazılır */}
+              {getCertainty(item.result) === "strong" && <CertaintyTag result={item.result} />}
+            </span>
+            <span className="mt-0.5 block truncate font-mono text-xs text-secondary" title={target.url}>
+              {path}
+              {param && <span className="ml-3 text-muted">{param}</span>}
             </span>
           </span>
         </button>
@@ -144,6 +158,7 @@ export default function FindingsView({ scan, items, selection, search, onSearch,
   const [level, setLevel] = useState<Level | null>(null);
   const [category, setCategory] = useState<Category | "all">("all");
   const [sort, setSort] = useState<Sort>("level");
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // Sayaçlar tür ve arama filtresini yansıtır; seviye filtresi onların üstüne uygulanır
   const query = search.trim().toLowerCase();
@@ -188,7 +203,7 @@ export default function FindingsView({ scan, items, selection, search, onSearch,
   }
 
   const detail = selected && (
-    <FindingDetail key={selected.id} item={selected} foundAt={scan.foundAt[selected.id]} focusRequest={isDesktop ? selection.focusRequest : 0} />
+    <FindingDetail key={selected.id} item={selected} targetUrl={scan.targetUrl} foundAt={scan.foundAt[selected.id]} focusRequest={isDesktop ? selection.focusRequest : 0} />
   );
 
   const summary = (
@@ -210,9 +225,24 @@ export default function FindingsView({ scan, items, selection, search, onSearch,
     <div className="flex h-full min-h-0">
       <div id="findings-list" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto outline-none lg:flex lg:flex-col lg:overflow-hidden">
         {notes}
-        <div className="flex shrink-0 flex-wrap gap-x-4 gap-y-2.5 border-b border-line px-4 py-3">
+        {/* Biten taramada süzülecek bir şey yoksa boş filtreler gösterilmez */}
+        <div className={cx(items.length === 0 && scan.status !== "scanning" && "hidden", "flex shrink-0 flex-wrap gap-x-4 gap-y-2.5 border-b border-line px-4 py-3")}>
           <LevelFilters counts={counts} active={level} onChange={setLevel} />
-          <div className="flex min-w-0 flex-1 basis-full flex-wrap gap-2 sm:min-w-[500px] sm:basis-0">
+          <button
+            type="button"
+            aria-label={t("filters")}
+            aria-expanded={filtersOpen}
+            aria-controls="finding-filters"
+            onClick={() => setFiltersOpen(!filtersOpen)}
+            className={cx(
+              "ml-auto flex h-10 w-10 items-center justify-center rounded border transition-colors sm:hidden",
+              // Kapalıyken de etkin bir filtre olduğu görülmeli
+              filtersOpen || query || category !== "all" ? "border-action bg-raised" : "border-line text-secondary",
+            )}
+          >
+            <SlidersHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <div id="finding-filters" className={cx("flex min-w-0 flex-1 basis-full flex-wrap gap-2 sm:min-w-[500px] sm:basis-0", !filtersOpen && "max-sm:hidden")}>
             <div className="relative min-w-40 flex-1 max-sm:basis-full">
               <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-3 text-muted" />
               <input
@@ -231,7 +261,7 @@ export default function FindingsView({ scan, items, selection, search, onSearch,
                   type="button"
                   aria-pressed={category === id}
                   onClick={() => setCategory(id)}
-                  className={cx("h-[34px] rounded-sm px-3 text-sm font-semibold transition-colors", category === id ? "bg-raised text-fg" : "text-secondary hover:text-fg")}
+                  className={cx("h-[34px] rounded-sm px-3 text-sm font-semibold transition-colors", category === id ? "bg-raised text-fg shadow-[inset_0_0_0_1px_rgb(var(--control))]" : "text-secondary hover:text-fg")}
                 >
                   {id === "all" ? t("filterAll") : CATEGORY_LABELS[id]}
                 </button>
@@ -262,6 +292,7 @@ export default function FindingsView({ scan, items, selection, search, onSearch,
                   <Row
                     key={item.id}
                     item={item}
+                    targetUrl={scan.targetUrl}
                     selected={item.id === selection.id}
                     fresh={scan.status === "scanning"}
                     onSelect={selection.select}

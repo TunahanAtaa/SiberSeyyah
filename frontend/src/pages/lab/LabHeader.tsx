@@ -58,14 +58,16 @@ function Status({ scan }: { scan: ScanState }) {
 }
 
 interface Props {
-  /** Sunucuya hiç bağlanılamadıysa indirilecek rapor yoktur. */
+  /** Sunucuya hiç bağlanılamadıysa yeniden deneme düğmesi sayfanın içindedir. */
+  unreachable: boolean;
+  /** Hiç sonuç alınmadan kesilen taramanın raporu olmaz. */
   hasReport: boolean;
   onNewScan: () => void;
   onRescan: () => void;
   onReport: () => void;
 }
 
-export default function LabHeader({ hasReport, onNewScan, onRescan, onReport }: Props) {
+export default function LabHeader({ unreachable, hasReport, onNewScan, onRescan, onReport }: Props) {
   const { t, theme, toggleTheme, toggleLang } = usePreferences();
   const { scan, stop } = useScan();
   const navigate = useNavigate();
@@ -87,13 +89,13 @@ export default function LabHeader({ hasReport, onNewScan, onRescan, onReport }: 
       )}
 
       <div className="ml-auto flex items-center gap-2">
-        {scan.status === "scanning" && <Button variant="danger" icon={Square} onClick={stop}>{t("stopScan")}</Button>}
+        {scan.status === "scanning" && <Button variant="dangerOutline" icon={Square} onClick={stop}>{t("stopScan")}</Button>}
         {ended && (
           <>
-            {isDesktop && hasReport && (
+            {isDesktop && !unreachable && (
               <>
                 <Button variant="ghost" icon={Plus} onClick={onNewScan}>{t("newScan")}</Button>
-                <Button icon={RotateCw} onClick={onRescan}>{t("rescan")}</Button>
+                <Button variant={hasReport ? "secondary" : "primary"} icon={RotateCw} onClick={onRescan}>{t("rescan")}</Button>
               </>
             )}
             {hasReport && (

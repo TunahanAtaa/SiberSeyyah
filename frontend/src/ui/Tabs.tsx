@@ -34,7 +34,7 @@ const TAB = {
 
 const SELECTED = {
   line: "text-fg after:scale-x-100",
-  segment: "bg-raised text-fg",
+  segment: "bg-raised text-fg shadow-[inset_0_0_0_1px_rgb(var(--control))]",
   bar: "text-fg shadow-[inset_0_2px_0_rgb(var(--action))]",
 };
 

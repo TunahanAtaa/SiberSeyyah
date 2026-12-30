@@ -45,7 +45,7 @@ export default function LabPage() {
   const [savedReportOf, setSavedReportOf] = useState<number | null>(null);
   const [toast, setToast] = useState("");
 
-  const { vulnerable } = countResults(scan.results);
+  const { vulnerable, total } = countResults(scan.results);
   const host = getHost(scan.targetUrl);
   const unreachable = scan.status === "disconnected" && !scan.connected;
 
@@ -76,8 +76,8 @@ export default function LabPage() {
     else run();
   }
 
-  function saveReport() {
-    setToast(t("reportSaved", { file: downloadReport(scan, lang) }));
+  async function saveReport() {
+    setToast(t("reportSaved", { file: await downloadReport(scan, lang) }));
     setSavedReportOf(scan.startedAt);
   }
 
@@ -100,7 +100,7 @@ export default function LabPage() {
         {t("skipToContent")}
       </a>
       <ScanAnnouncer scan={scan} />
-      <LabHeader hasReport={!unreachable} onNewScan={onNewScan} onRescan={onRescan} onReport={saveReport} />
+      <LabHeader unreachable={unreachable} hasReport={scan.status === "completed" || total > 0} onNewScan={onNewScan} onRescan={onRescan} onReport={saveReport} />
 
       {scan.status === "idle" ? (
         <SetupView />

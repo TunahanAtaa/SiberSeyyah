@@ -1,88 +1,68 @@
 import type { Lang } from "../../i18n/index.ts";
 import type { Method } from "../../scan/findings.ts";
-import type { Severity } from "../../scan/protocol.ts";
 
-/** Seviyeler backend/core/findings.py içindeki eşlemeyle aynıdır. */
-export const METHOD_ROWS: { method: Method; kind: "SQLi" | "XSS"; severity: Severity }[] = [
-  { method: "auth_bypass", kind: "SQLi", severity: "critical" },
-  { method: "union_based", kind: "SQLi", severity: "critical" },
-  { method: "error_based", kind: "SQLi", severity: "high" },
-  { method: "boolean_based", kind: "SQLi", severity: "high" },
-  { method: "dom_execution_stored", kind: "XSS", severity: "critical" },
-  { method: "dom_execution_reflected", kind: "XSS", severity: "medium" },
-  { method: "dom_execution", kind: "XSS", severity: "medium" },
-];
+/** "{ad}" yer tutucularını doldurur. */
+export function fill(text: string, data: Record<string, string | number | undefined>): string {
+  return text.replace(/\{(\w+)\}/g, (all, key: string) => String(data[key] ?? all));
+}
 
 const tr = {
   navHow: "Nasıl ilerler",
   navMethods: "Neyi dener",
   title: "Sitenizi bir saldırgan gibi gezer, bulduğunu kanıtıyla yazar.",
-  lead: "SiberSeyyah web uygulamanızı gerçek bir tarayıcıyla dolaşır, form alanlarında ve adres parametrelerinde SQL Injection ile XSS dener. Her bulgunun yanında adresi, parametresi ve kanıtı durur.",
-  formLabel: "Taramak istediğiniz adres",
-  formNote: "Laboratuvar bu adresle açılır, tarama siz başlatana kadar beklemede kalır.",
+  lead: "SiberSeyyah web uygulamanızı gerçek bir tarayıcıyla dolaşır, formlarına ve adreslerine bir saldırganın yazacağı şeyleri yazar. İşe yarayan her denemeyi kanıtıyla önünüze koyar.",
+  install: "Kurulumu gör",
+  installNote: "Kendi bilgisayarınızda çalışır. Python ve Node.js gerekir.",
+  formLabel: "Hedef adres",
+  formNote: "Panel bu adresle açılır, tarama siz başlatana kadar beklemede kalır.",
 
-  replayTitle: "Gerçek bir taramanın kaydı",
-  replayBody:
-    "Hedef, bu proje için bilerek açıklı yazılmış yerel test uygulaması. {duration} süren tarama hızlandırılarak oynatılıyor. Çizgiyi sürükleyin ya da bir bulguya basın.",
-  play: "Oynat",
-  pause: "Duraklat",
-  replay: "Baştan oynat",
-  scrub: "Taramadaki konum",
-  scrubValue: "{time}, {n} bulgu",
-  noFinding: "Henüz bulgu yok. Motor sayfaları geziyor ve denenecek alanları topluyor.",
-  evidence: "Kanıt",
+  soundingTitle: "Gerçek bir taramadan: {time} içinde {n} bulgu. Hedef, bu proje için bilerek açıklı yazılmış test uygulaması.",
+  soundingHint: "Çizgi ne kadar derinse açık o kadar önemli. Diğer bulgular için çizgilere basın.",
+  tried: "Denenen",
+  triedFallback: "Forma yazılıp kaydedilen küçük bir kod",
+  got: "Sonuç",
+  results: {
+    auth_bypass: "Şifre yanlıştı, giriş yine de açıldı. Sunucu {before} yerine {after} döndürdü.",
+    union_based: "Sorguya eklenen işaret cevapta geri geldi. Aynı yolla gerçek kayıtlar da okunabilir.",
+    error_based: "Tek bir karakter sorguyu bozdu. Sunucu {before} yerine {after} döndürdü.",
+    boolean_based: "Doğru ve yanlış koşul farklı cevap verdi.",
+    dom_execution_stored: "Temiz bir oturumda sayfa açılınca kod yeniden çalıştı.",
+    dom_execution_reflected: "Tarayıcı bunu yazı olarak göstermedi, kod olarak çalıştırdı.",
+    dom_execution: "Bağlantı açılınca tarayıcı bunu kod olarak çalıştırdı.",
+  } satisfies Record<Method, string>,
+
+  labTitle: "Tarama sürerken bulgular önünüze düşer",
+  labBody: "Panelde bulgunun ne olduğunu, kanıtını ve nasıl düzeltileceğini yan yana okursunuz. Bitince hepsini tek dosyalık bir rapor olarak indirirsiniz.",
+  labAlt: "SiberSeyyah paneli: bulgu listesi ve seçili bulgunun kanıtı",
 
   howTitle: "Bir tarama dört adımda biter",
-  howLead: "Örnekler yukarıdaki kayıttan alındı.",
+  howLead: "Örnekler yukarıdaki taramadan alındı.",
   steps: [
     {
       title: "Gezer",
-      body: "Headless Chromium sayfaları açar, düğmelere basar, arama kutularını dener ve sayfaların yaptığı API isteklerini dinler. Bir taramada en fazla 15 sayfa gezilir.",
+      body: "Gerçek bir tarayıcı sayfaları açar, düğmelere basar, arama kutularını dener ve sayfaların yaptığı API isteklerini dinler. Bir taramada en fazla 15 sayfa gezilir.",
     },
     {
       title: "SQL Injection dener",
-      body: "Bulunan her parametreye bozucu karakterler, doğru/yanlış koşullar ve UNION sorguları gönderilir. Cevap, dokunulmamış istekle karşılaştırılır.",
+      body: "Veritabanı sorgusunu bozmaya çalışır: her alana özel karakterler, doğru/yanlış koşullar ve UNION sorguları gönderir. Cevabı dokunulmamış istekle karşılaştırır.",
     },
     {
       title: "XSS dener",
-      body: "Alanlara ve adrese küçük bir kod bırakılır. Tarayıcıda gerçekten çalışırsa bulgu sayılır. Kalıcı olup olmadığı temiz bir oturumda ayrıca kontrol edilir.",
+      body: "Alanlara ve adrese küçük bir kod bırakır. Kod tarayıcıda gerçekten çalışırsa bulgu sayılır. Kalıcı olup olmadığına temiz bir oturumda ayrıca bakılır.",
     },
     {
       title: "Yazar",
-      body: "Bulgular önem seviyesi, adres, parametre ve kanıtla listelenir. Test edilemeyen hedefler gizlenmez, ayrıca belirtilir.",
+      body: "Bulguları önem sırasıyla, adresi ve kanıtıyla listeler. Test edilemeyen ya da atlanan yerleri gizlemez.",
     },
   ],
   reportHas: "Raporda ne var",
-  reportItems: ["Bulgular ve kanıtları", "Seviye dağılımı", "Test edilemeyen hedefler", "Keşfedilen uç noktalar"],
+  reportItems: ["Her bulgunun kanıtı", "Anlamı ve nasıl düzeltileceği", "Test edilemeyen ve atlanan yerler", "Keşfedilen uç noktalar"],
   reportFormat: "Tek dosya HTML. İnternet bağlantısı olmadan açılır, yazdırılabilir.",
-  noMatchPages: "Gezilen sayfalar",
-
-  methodsTitle: "Neyi dener, neyi kanıt sayar",
-  methodsLead: "Seviye, tespit yöntemine göre belirlenir. Sayısal bir CVSS puanı üretilmez.",
-  colMethod: "Yöntem",
-  colProof: "Kanıt sayılan",
-  colLevel: "Seviye",
-  proofs: {
-    auth_bypass: "Yanlış şifreyle, SQL ifadesi sayesinde giriş yapılabilmesi",
-    union_based: "Sorguya eklenen rastgele işaretin cevapta aynen görünmesi",
-    error_based: "Bozucu karakterin cevabı normalden sapan bir sunucu hatasına çevirmesi",
-    boolean_based: "Doğru ve yanlış koşulun farklı cevap üretmesi",
-    dom_execution_stored: "Kaydedilen kodun temiz bir oturumda da çalışması",
-    dom_execution_reflected: "Forma yazılan kodun aynı oturumda çalışması",
-    dom_execution: "Adresteki değerin sayfa yüklenirken kod olarak çalışması",
-  } satisfies Record<Method, string>,
-
-  labTitle: "Bulguyu okumak için kurulmuş bir çalışma alanı",
-  labBody: "Liste, kanıt ve motorun günlüğü aynı ekranda durur. Tarama sürerken de çalışır: bulgular doğrulandıkça listeye düşer.",
-  labAlt: "SiberSeyyah laboratuvarı: bulgu listesi, seçili bulgunun kanıtı ve motor günlüğü",
-  labPoints: [
-    { title: "Girişli tarama", body: "Verdiğiniz bilgilerle oturum açar, korumalı sayfaları da gezer. Bilgiler kaydedilmez." },
-    { title: "Saldırı yüzeyi", body: "Bulunan sayfa ve API adreslerini ağaç olarak çizer, bulgu çıkanları işaretler." },
-    { title: "Tor desteği", body: "Yerelde çalışan bir Tor servisi varsa tarayıcı trafiğini onun üzerinden gönderebilir." },
-  ],
+  pagesLabel: "Gezilen sayfalar",
 
   limitsTitle: "Yapmadıkları",
   limitsLead: "Temiz bir sonuç, uygulamanın güvenli olduğu anlamına gelmez.",
+  limitsMore: "Yedi tespit yönteminin tamamı",
   limits: [
     "SQL Injection ve XSS dışındaki zafiyet türlerini aramaz.",
     "Zaman tabanlı kör SQL Injection denemez.",
@@ -100,31 +80,41 @@ const en: Copy = {
   navHow: "How it runs",
   navMethods: "What it tries",
   title: "Travels your site like an attacker and writes down the proof.",
-  lead: "SiberSeyyah moves through your web application in a real browser and tries SQL injection and XSS in form fields and address parameters. Every finding comes with its address, parameter and evidence.",
-  formLabel: "Address you want to scan",
-  formNote: "The lab opens with this address and waits until you start the scan.",
+  lead: "SiberSeyyah moves through your web application in a real browser and types what an attacker would type into its forms and addresses. Every attempt that works is laid out with its evidence.",
+  install: "See the setup",
+  installNote: "Runs on your own computer. Needs Python and Node.js.",
+  formLabel: "Target address",
+  formNote: "The scanner opens with this address and waits until you start.",
 
-  replayTitle: "A recording of a real scan",
-  replayBody:
-    "The target is a local test app written with deliberate flaws for this project. The scan took {duration} and is played back faster. Drag the line or press a finding.",
-  play: "Play",
-  pause: "Pause",
-  replay: "Play again",
-  scrub: "Position in the scan",
-  scrubValue: "{time}, {n} findings",
-  noFinding: "No findings yet. The engine is visiting pages and collecting fields to test.",
-  evidence: "Evidence",
+  soundingTitle: "From a real scan: {n} findings in {time}. The target is a test application written with deliberate flaws for this project.",
+  soundingHint: "The deeper the line, the more serious the flaw. Press the lines to see the other findings.",
+  tried: "Attempt",
+  triedFallback: "A small piece of code typed into a form and saved",
+  got: "Result",
+  results: {
+    auth_bypass: "The password was wrong and login opened anyway. The server returned {after} instead of {before}.",
+    union_based: "The marker added to the query came back in the response. Real records can be read the same way.",
+    error_based: "A single character broke the query. The server returned {after} instead of {before}.",
+    boolean_based: "A true and a false condition gave different answers.",
+    dom_execution_stored: "The code ran again when the page was opened in a clean session.",
+    dom_execution_reflected: "The browser did not show this as text; it ran it as code.",
+    dom_execution: "The browser ran this as code when the link was opened.",
+  },
+
+  labTitle: "Findings land in front of you while the scan runs",
+  labBody: "The scanner shows what a finding is, its evidence and how to fix it side by side. When it ends, you download everything as a single-file report.",
+  labAlt: "The SiberSeyyah scanner: findings list and the evidence for the selected finding",
 
   howTitle: "A scan takes four steps",
-  howLead: "The examples come from the recording above.",
+  howLead: "The examples come from the scan above.",
   steps: [
     {
       title: "It explores",
-      body: "Headless Chromium opens pages, clicks buttons, tries search boxes and listens to the API requests the pages make. A scan visits at most 15 pages.",
+      body: "A real browser opens pages, clicks buttons, tries search boxes and listens to the API requests the pages make. A scan visits at most 15 pages.",
     },
     {
       title: "It tries SQL injection",
-      body: "Each parameter receives breaking characters, true and false conditions, and UNION queries. The response is compared with an untouched request.",
+      body: "It tries to break the database query: every field receives special characters, true and false conditions, and UNION queries. The response is compared with an untouched request.",
     },
     {
       title: "It tries XSS",
@@ -132,40 +122,17 @@ const en: Copy = {
     },
     {
       title: "It writes it down",
-      body: "Findings are listed with severity, address, parameter and evidence. Targets that could not be tested are not hidden; they are listed separately.",
+      body: "Findings are listed by severity with their address and evidence. Places that were skipped or could not be tested are not hidden.",
     },
   ],
   reportHas: "What the report contains",
-  reportItems: ["Findings with evidence", "Severity breakdown", "Targets that could not be tested", "Discovered endpoints"],
+  reportItems: ["Evidence for every finding", "What it means and how to fix it", "What was skipped or not tested", "Discovered endpoints"],
   reportFormat: "A single HTML file. Opens without an internet connection and can be printed.",
-  noMatchPages: "Pages visited",
-
-  methodsTitle: "What it tries and what counts as proof",
-  methodsLead: "Severity follows from the detection method. No numeric CVSS score is produced.",
-  colMethod: "Method",
-  colProof: "What counts as proof",
-  colLevel: "Severity",
-  proofs: {
-    auth_bypass: "A SQL expression allows login with a wrong password",
-    union_based: "A random marker added to the query appears in the response",
-    error_based: "A breaking character turns a normal response into a server error",
-    boolean_based: "A true and a false condition produce different responses",
-    dom_execution_stored: "Saved code also runs in a clean session",
-    dom_execution_reflected: "Code typed into a form runs in the same session",
-    dom_execution: "A value in the address runs as code while the page loads",
-  },
-
-  labTitle: "A workspace built for reading findings",
-  labBody: "The list, the evidence and the engine log share one screen. It works during a scan too: findings drop into the list as they are confirmed.",
-  labAlt: "The SiberSeyyah lab: findings list, evidence for the selected finding and the engine log",
-  labPoints: [
-    { title: "Scans behind a login", body: "Logs in with the details you provide and visits protected pages too. The details are not stored." },
-    { title: "Attack surface", body: "Draws the pages and API addresses it found as a tree and marks the ones with findings." },
-    { title: "Tor support", body: "If a Tor service runs locally, browser traffic can go through it." },
-  ],
+  pagesLabel: "Pages visited",
 
   limitsTitle: "What it does not do",
   limitsLead: "A clean result does not mean the application is safe.",
+  limitsMore: "All seven detection methods",
   limits: [
     "It does not look for flaws other than SQL injection and XSS.",
     "It does not try time-based blind SQL injection.",

@@ -3,9 +3,13 @@ import { usePreferences } from "../../app/preferences.context.tsx";
 import cx from "../../lib/cx.ts";
 import { countResults, type FindingItem } from "../../scan/findings.ts";
 import type { ScanState } from "../../scan/state.ts";
+import Notice from "../../ui/Notice.tsx";
 import { Elapsed } from "./LabHeader.tsx";
 
-/** Seçim yokken sağ sütun: sunucunun bildirdiği sayılar, tahmin içermez. */
+/**
+ * Seçim yokken sağ sütun: sunucunun bildirdiği sayılar, tahmin içermez.
+ * "Görülmedi" yeşil değildir: temiz sonuç güvenli demek değildir.
+ */
 export default function Summary({ scan, items }: { scan: ScanState; items: FindingItem[] }) {
   const { t } = usePreferences();
   const counts = countResults(scan.results);
@@ -13,16 +17,18 @@ export default function Summary({ scan, items }: { scan: ScanState; items: Findi
 
   const parts = [
     { key: "v", n: counts.vulnerable, label: t("sumVulnerable"), bar: "bg-critical", text: "text-critical" },
-    { key: "s", n: counts.safe, label: t("sumSafe"), bar: "bg-clean", text: "text-clean" },
+    { key: "s", n: counts.safe, label: t("sumSafe"), bar: "border border-control bg-line", text: "text-fg" },
     { key: "u", n: counts.untested, label: t("sumUntested"), bar: "bg-control", text: "text-muted" },
   ];
 
   const facts: [string, ReactNode][] = [
-    [t("sumPages"), `${scan.pageCount}/15`],
+    [t("sumPages"), t("sumPagesOf", { n: scan.pageCount, max: 15 })],
     [t("sumEndpoints"), scan.endpoints.length],
-    [t("sumParams"), scan.targetCount ?? "-"],
     [t("sumDuration"), <Elapsed key="e" scan={scan} />],
   ];
+
+  // Testler başlayınca yerini yapılan test sayısı alır; ikisi yan yana çelişki gibi okunuyordu
+  if (counts.total === 0 && scan.targetCount !== null) facts.splice(2, 0, [t("sumParams"), scan.targetCount]);
 
   return (
     <div className="px-5 py-5">
@@ -32,7 +38,8 @@ export default function Summary({ scan, items }: { scan: ScanState; items: Findi
       {/* Temiz sonuçlar aşama sonunda topluca gelir; o ana kadar oran yanıltıcı olurdu */}
       {counts.total > 0 && (scan.status === "completed" || counts.safe > 0) && (
         <section className="mt-6">
-          <h3 className="text-sm font-semibold text-muted">{t("sumTargets")}</h3>
+          <h3 className="text-sm font-semibold text-muted">{t("sumTargets")}: <span className="tabular text-fg">{counts.total}</span></h3>
+          <p className="mt-1 text-sm text-muted">{t("sumSplit", { sqli: scan.results.sqli.length, xss: scan.results.xss.length })}</p>
           <div aria-hidden="true" className="mt-3 flex h-2.5 gap-0.5">
             {parts.filter(({ n }) => n > 0).map(({ key, n, bar }) => (
               <span key={key} className={cx("rounded-sm transition-[flex-grow] duration-slow", bar)} style={{ flexGrow: n, flexBasis: 0 }} />
@@ -46,6 +53,7 @@ export default function Summary({ scan, items }: { scan: ScanState; items: Findi
               </li>
             ))}
           </ul>
+          {scan.xssBudget !== null && <div className="mt-4"><Notice tone="warning">{t("budgetNote", { n: scan.xssBudget })}</Notice></div>}
         </section>
       )}
 

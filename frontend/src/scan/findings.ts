@@ -1,6 +1,7 @@
 /** Bulguların kimliği, birleştirilmesi ve listeye dönüştürülmesi. */
 
-import type { Category, Severity, TestResult } from "./protocol.ts";
+import type { Translate } from "../i18n/index.ts";
+import type { Category, ScanTarget, Severity, TestResult } from "./protocol.ts";
 
 /** "untested" bir önem seviyesi değildir: test hata verdi, sonuç bilinmiyor. */
 export type Level = Severity | "untested";
@@ -118,9 +119,43 @@ export const METHOD_KEYS = {
 
 export type Method = keyof typeof METHOD_KEYS;
 
+export type Certainty = "proven" | "strong";
+
+/**
+ * Önemden ayrı bir bilgidir. Hata ve mantıksal testler yalnızca cevabın
+ * değiştiğini görür; veri okunduğunu ya da kod çalıştığını göstermez.
+ */
+const STRONG_SIGN: ReadonlySet<Method> = new Set<Method>(["error_based", "boolean_based"]);
+
+export function getCertainty(result: TestResult): Certainty | null {
+  const method = toMethod(result.detection_method);
+  if (!result.vulnerable || !method) return null;
+  return STRONG_SIGN.has(method) ? "strong" : "proven";
+}
+
 /** Tanınmayan yöntemde null; arayüz o durumda genel metne düşer. */
 export function toMethod(method: string | null | undefined): Method | null {
   return method && method in METHOD_KEYS ? (method as Method) : null;
+}
+
+/**
+ * Listede okunacak kısa adres. Adres üzerinden XSS'te sorgu ve hash denemenin
+ * kendisidir, atılır (parametre ayrıca yazılır); #/yol biçimindeki rotalar kalır.
+ * Hedeften farklı bir sunucudaysa adı başa eklenir.
+ */
+export function getDisplayPath({ url, param_source }: ScanTarget, targetUrl: string): string {
+  if (!URL.canParse(url)) return url;
+  const { host, pathname, hash } = new URL(url);
+  const route = hash.startsWith("#/") ? hash.split("?")[0]! : "";
+  const path = param_source === "url_dom_xss" ? pathname + route : getTargetPath(url);
+  const sameHost = !URL.canParse(targetUrl) || new URL(targetUrl).host === host;
+  return sameHost ? path : host + path;
+}
+
+/** Adı ve kimliği olmayan alanlara motorun verdiği __field_0_1 adı okunur hale gelir. */
+export function getParamLabel(name: string | undefined, t: Translate): string {
+  const match = /^__field_(\d+)_(\d+)$/.exec(name ?? "");
+  return match ? t("unnamedField", { form: Number(match[1]) + 1, field: Number(match[2]) + 1 }) : (name ?? "");
 }
 
 /** Sorgu ve hash dahildir: /r ile /r?q=test ayrı bulgudur, ayırt edilebilmeli. */

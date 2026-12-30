@@ -7,8 +7,21 @@
  */
 
 import { translate, type Lang, type MessageKey, type Translate } from "../i18n/index.ts";
-import { formatDuration } from "../lib/time.ts";
-import { buildFindingItems, countResults, getTargetPath, getUntestedReason, LEVELS, type FindingItem, type Level } from "./findings.ts";
+import { formatDuration, formatSpan } from "../lib/time.ts";
+import {
+  buildFindingItems,
+  countResults,
+  getCertainty,
+  getDisplayPath,
+  getParamLabel,
+  getUntestedReason,
+  LEVELS,
+  METHOD_KEYS,
+  toMethod,
+  type FindingItem,
+  type Level,
+} from "./findings.ts";
+import { FIX_EXAMPLES } from "./fixExamples.ts";
 import type { Category } from "./protocol.ts";
 import type { ScanState, ScanStatus } from "./state.ts";
 
@@ -25,277 +38,299 @@ const INCOMPLETE_REASON_KEYS: Partial<Record<ScanStatus, MessageKey>> = {
   disconnected: "reportReasonDisconnected",
 };
 
-const CATEGORY_LABELS: Record<Category, string> = { sqli: "SQLi", xss: "XSS" };
-const CARD_TITLES: Record<Category, string> = { sqli: "SQL Injection", xss: "XSS (Cross-Site Scripting)" };
+const CATEGORY_LABELS: Record<Category, string> = { sqli: "SQL Injection", xss: "XSS" };
 const ALWAYS_SHOWN: Level[] = ["critical", "high", "medium"];
 
-// Seviye yalnız renkle anlatılmaz: ad + önem çubukları.
-const LEVEL_BADGES: Record<Level, { labelKey: MessageKey; bars: number }> = {
-  critical: { labelKey: "sevCritical", bars: 4 },
-  high: { labelKey: "sevHigh", bars: 3 },
-  medium: { labelKey: "sevMedium", bars: 2 },
-  low: { labelKey: "sevLow", bars: 1 },
-  info: { labelKey: "sevInfo", bars: 0 },
-  unclassified: { labelKey: "sevUnclassified", bars: 0 },
-  untested: { labelKey: "untestedBadge", bars: 0 },
+/** depth: paneldeki iskandil işaretinin derinliği; seviye yalnız renkle anlatılmaz. */
+const LEVEL_MARKS: Record<Level, { labelKey: MessageKey; depth: number }> = {
+  critical: { labelKey: "sevCritical", depth: 4 },
+  high: { labelKey: "sevHigh", depth: 3 },
+  medium: { labelKey: "sevMedium", depth: 2 },
+  low: { labelKey: "sevLow", depth: 1 },
+  info: { labelKey: "sevInfo", depth: 1 },
+  unclassified: { labelKey: "sevUnclassified", depth: 1 },
+  untested: { labelKey: "untestedBadge", depth: 0 },
 };
 
 // Renkler src/styles/tokens.css değişkenlerinin kopyasıdır; orası değişirse burası da değişmeli.
+const LIGHT = `
+      --bg: #e7eeec; --surface: #f7faf9; --text: #0e282f; --secondary: #3a545a; --muted: #4e666b;
+      --line: #c1d0cc; --control: #688286; --critical: #b02016; --high: #9e4200; --medium: #705200;
+      --low: #185a8a; --info: #3a545a; --action: #10343d;`;
+const DARK = `
+      --bg: #0c1f25; --surface: #122930; --text: #eaf1ed; --secondary: #b1c6c4; --muted: #8fa8a8;
+      --line: #29464e; --control: #6c8e92; --critical: #ff8177; --high: #ffa35e; --medium: #f0cc54;
+      --low: #82c0e8; --info: #b1c6c4; --action: #f0e2b8;`;
+
 const STYLES = `
-        :root {
-            color-scheme: dark;
-            --bg: #0c1f25; --surface: #122930; --inset: #1c3840;
-            --text: #eaf1ed; --secondary: #b1c6c4; --muted: #8fa8a8;
-            --border: #29464e; --control: #6c8e92;
-            --accent: #f0e2b8; --success: #7ed2a6;
-            --critical-fill: #d63026; --critical: #ff8177; --high: #ffa35e;
-            --medium: #f0cc54; --low: #82c0e8; --info: #b1c6c4;
-        }
-        @media print {
-            :root {
-                color-scheme: light;
-                --bg: #ffffff; --surface: #ffffff; --inset: #e7eeec;
-                --text: #0e282f; --secondary: #3a545a; --muted: #4e666b;
-                --border: #c1d0cc; --control: #688286;
-                --accent: #705200; --success: #126545;
-                --critical: #b02016; --high: #9e4200;
-                --medium: #705200; --low: #185a8a; --info: #3a545a;
-            }
-            body { padding: 0 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-            tr, .card, .notice { break-inside: avoid; }
-        }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0; padding: 40px 20px;
-            background: var(--bg); color: var(--text);
-            font: 14px/20px Archivo, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        }
-        .container { max-width: 1040px; margin: 0 auto; }
-        header { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
-        h1 { margin: 0 0 8px; font-size: 28px; line-height: 36px; }
-        h1 span { color: var(--accent); }
-        header p { margin: 0; color: var(--secondary); overflow-wrap: anywhere; }
-        h2 { margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--secondary); font-size: 14px; }
-        .notice, .card, .section { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
-        .notice { margin-bottom: 16px; padding: 16px; border-color: var(--accent); }
-        .notice strong { color: var(--accent); }
-        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
-        .grid.three { grid-template-columns: repeat(3, 1fr); }
-        .card { padding: 16px; }
-        .card h3 { margin: 0 0 4px; color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 600; }
-        .value { font: 700 28px/36px ui-monospace, Consolas, monospace; }
-        .value.found { color: var(--critical); }
-        .value.clean { color: var(--success); }
-        .value.uncertain { color: var(--accent); }
-        .value.text { font-size: 20px; }
-        .section { margin: 24px 0; overflow: hidden; }
-        .levels { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 16px; }
-        .levels > span { display: inline-flex; align-items: center; gap: 8px; }
-        .levels b { font-family: ui-monospace, Consolas, monospace; }
-        .scroll { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 10px 16px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
-        th { color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
-        tr:last-child td { border-bottom: 0; }
-        td.empty { color: var(--secondary); }
-        code { font: 12px/18px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
-        .path { min-width: 160px; }
-        .evidence { min-width: 240px; }
-        .badge {
-            display: inline-flex; align-items: center; gap: 4px; padding: 0 8px;
-            border: 1px solid; border-radius: 3px;
-            font-size: 12px; line-height: 20px; font-weight: 600; white-space: nowrap;
-        }
-        .badge.critical { border-color: var(--critical-fill); background: var(--critical-fill); color: #ffffff; }
-        .badge.high { color: var(--high); }
-        .badge.medium { color: var(--medium); }
-        .badge.low { color: var(--low); }
-        .badge.info { color: var(--info); }
-        .badge.unclassified, .badge.untested { border-color: var(--control); color: var(--secondary); }
-        .badge.untested { border-style: dashed; }
-        .bars { display: inline-flex; align-items: flex-end; gap: 1px; }
-        .bars i { width: 3px; background: currentColor; }
-        .bars i.off { opacity: 0.3; }
-        footer { margin-top: 32px; color: var(--muted); font-size: 12px; text-align: center; }
-        @media (max-width: 700px) {
-            body { padding: 20px 12px; }
-            .grid, .grid.three { grid-template-columns: repeat(2, 1fr); }
-        }`;
+    :root { color-scheme: light;${LIGHT} }
+    @media screen and (prefers-color-scheme: dark) { :root { color-scheme: dark;${DARK} } }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; padding: 56px 24px; background: var(--bg); color: var(--text); font: 15px/24px Archivo, system-ui, sans-serif; }
+    main, header, footer { max-width: 920px; margin: 0 auto; }
+    h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0; }
+    h1 { margin-top: 28px; font-size: 40px; line-height: 1.1; font-stretch: 116%; letter-spacing: -0.028em; }
+    h2 { margin-top: 56px; font-size: 25px; line-height: 31px; font-stretch: 116%; letter-spacing: -0.02em; }
+    h3 { font-size: 20px; line-height: 28px; }
+    a { color: inherit; }
+    code, pre { margin: 0; font: 12px/20px "Martian Mono", ui-monospace, Consolas, monospace; font-stretch: 75%; font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+    .brand svg { color: var(--action); }
+    .meta { margin-top: 12px; color: var(--secondary); overflow-wrap: anywhere; }
+    .scope { margin-top: 4px; color: var(--secondary); }
+    .notice { margin-top: 20px; padding-left: 16px; border-left: 2px solid var(--medium); }
+    .sounding { display: flex; margin-top: 40px; padding: 0 0 8px; border-top: 2px solid var(--action); list-style: none; }
+    .sounding li { flex: 1 1 0; min-width: 0; }
+    .sounding a { display: flex; flex-direction: column; align-items: center; text-decoration: none; font-size: 13px; font-weight: 600; }
+    .sounding i { width: 1px; background: currentColor; }
+    .sounding b { width: 11px; height: 11px; margin-top: -1px; border-radius: 50%; background: currentColor; }
+    .levels { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 20px; }
+    .level { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+    .level svg { flex: none; }
+    .levels strong { margin-left: 2px; color: var(--text); font-variant-numeric: tabular-nums; }
+    .critical { color: var(--critical); } .high { color: var(--high); } .medium { color: var(--medium); }
+    .low { color: var(--low); } .info { color: var(--info); } .unclassified { color: var(--secondary); } .untested { color: var(--muted); }
+    .facts { margin-top: 20px; border-top: 1px solid var(--line); }
+    .facts div { display: flex; justify-content: space-between; gap: 24px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+    .facts dt { color: var(--secondary); }
+    .facts dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+    .aside { margin-top: 14px; color: var(--secondary); }
+    table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+    th, td { padding: 9px 16px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-size: 13px; font-weight: 600; }
+    .n { width: 32px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .finding { margin-top: 28px; padding: 24px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+    .finding header { max-width: none; margin: 0; }
+    .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: 4px; }
+    .tag { padding: 0 6px; border: 1px solid var(--control); border-radius: 3px; color: var(--secondary); font-size: 12px; line-height: 20px; font-weight: 600; }
+    .tag.strong { border-style: dashed; }
+    .finding h3 span { margin-right: 10px; color: var(--muted); }
+    .finding .lead { color: var(--secondary); }
+    .finding h4 { margin: 20px 0 4px; color: var(--muted); font-size: 14px; line-height: 21px; }
+    .box { display: block; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+    .example { margin-top: 10px; }
+    .example p { margin-top: 8px; font-size: 13px; line-height: 20px; font-weight: 600; }
+    .example p:first-child { margin-top: 0; color: var(--muted); }
+    .tech { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; }
+    .tech dt { color: var(--muted); font-size: 13px; }
+    .tech .wide { grid-column: 1 / -1; }
+    footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    @media (max-width: 640px) {
+      body { padding: 28px 16px; }
+      h1 { font-size: 30px; }
+      .finding { padding: 16px; }
+      .tech { grid-template-columns: minmax(0, 1fr); }
+      .stack thead { display: none; }
+      .stack tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
+      .stack td { display: block; width: auto; padding: 0 0 2px; border: 0; }
+      .stack .n { display: none; }
+    }
+    @media print {
+      :root { --bg: #ffffff; --surface: #ffffff; }
+      body { padding: 0; font-size: 11pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      h2, h3, h4, .finding header { break-after: avoid; }
+      tr, .finding, .facts div, .notice, .sounding { break-inside: avoid; }
+    }`;
 
-function renderBadge(level: Level, t: Translate): string {
-  const { labelKey, bars } = LEVEL_BADGES[level];
-  const icon = bars > 0
-    ? `<span class="bars" aria-hidden="true">${[1, 2, 3, 4].map((n) => `<i${n > bars ? ' class="off"' : ""} style="height:${2 + n * 2}px"></i>`).join("")}</span>`
-    : level === "untested" ? '<span aria-hidden="true">?</span>' : "";
-  return `<span class="badge ${level}">${icon}${t(labelKey)}</span>`;
+const MARK = `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5 16.2 13.1 7.8 9.7Z" fill="currentColor"/><path d="M12 23.5 7.8 10.9 16.2 14.3Z" fill="currentColor" opacity=".55"/></svg>`;
+
+function renderLevel(level: Level, t: Translate, count?: string | number): string {
+  const { labelKey, depth } = LEVEL_MARKS[level];
+  const y = 3 + depth * 3;
+  const pin = depth
+    ? `<path d="M6 2V${y}" stroke="currentColor" stroke-width="1.5"/><circle cx="6" cy="${y}" r="2.6" fill="currentColor"/>`
+    : '<circle cx="6" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 1.5"/>';
+  const icon = `<svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M1 2H11" stroke="currentColor" stroke-width="1.5" opacity=".6"/>${pin}</svg>`;
+  return `<span class="level ${level}">${icon}${t(labelKey)}${count === undefined ? "" : ` <strong>${count}</strong>`}</span>`;
 }
 
-function renderCard(title: string, value: string | number, tone = ""): string {
-  return `
-            <div class="card">
-                <h3>${title}</h3>
-                <div class="value ${tone}${typeof value === "string" ? " text" : ""}">${value}</div>
-            </div>`;
-}
-
-export function buildHtmlReport(scan: ScanState, lang: Lang): string {
+/** fontCss: gömülecek @font-face kuralları; verilmezse sistem yazı tipi kullanılır. */
+export function buildHtmlReport(scan: ScanState, lang: Lang, fontCss = ""): string {
   const { targetUrl, results, endpoints, duration, status: scanStatus } = scan;
   const t: Translate = (key, data) => translate(lang, key, data);
   const items = buildFindingItems(results);
-  const countBy = (match: (item: FindingItem) => boolean) => items.filter(match).length;
-  const { total: totalTargets, tested: testedCount, vulnerable: totalVulns, safe: safeCount, untested: untestedCount } = countResults(results);
+  const findings = items.filter((item) => item.level !== "untested");
+  const untestedItems = items.filter((item) => item.level === "untested");
+  const counts = countResults(results);
 
   // Yalnızca "completed" kesin sonuçtur; diğer her durumda sayılar alt sınırdır.
   const isIncomplete = scanStatus !== "completed";
-  const incompleteReason = t(INCOMPLETE_REASON_KEYS[scanStatus] ?? "reportReasonEarly");
-  const untestedText = t("reportUntested", { n: untestedCount });
   const emptyText = t(isIncomplete ? "reportEmptyIncomplete" : "reportEmpty");
-
-  const categories = (["sqli", "xss"] as const).map((id) => {
-    const untested = countBy((item) => item.category === id && item.level === "untested");
-    return { id, untested, vulns: countBy((item) => item.category === id) - untested };
-  });
-  const getEmptyFindingsText = (untested: number) => {
-    if (isIncomplete) return emptyText;
-    if (totalTargets === 0) return t("noTargetsFound");
-    if (untested === 0) return emptyText;
-    return t("reportEmptyUntested", { untested: t("reportUntested", { n: untested }) });
-  };
-
   const formatCount = (count: number) => {
-    if (!isIncomplete) return count;
+    if (!isIncomplete) return String(count);
     return count > 0 ? t("reportAtLeast", { n: count }) : t("reportUncertain");
   };
-  // Yeşil yalnızca gerçekten test edilip temiz çıkan sonuç içindir
-  const vulnTone = (count: number, untested: number) => {
-    if (count > 0) return "found";
-    return isIncomplete || untested > 0 || totalTargets === 0 ? "uncertain" : "clean";
+
+  const numberOf = new Map(findings.map((item, index) => [item.id, index + 1]));
+  const getTitle = ({ category, result }: FindingItem) => {
+    const method = toMethod(result.detection_method);
+    return method ? t(`title_${method}`) : CATEGORY_LABELS[category];
   };
+  const pathOf = ({ result }: FindingItem) => escapeHtml(getDisplayPath(result.target, targetUrl));
+  const paramOf = ({ result }: FindingItem) => escapeHtml(getParamLabel(result.target.param_name, t) || "-");
 
-  const timeStr = formatDuration(duration);
+  const notices: [string, string][] = [];
+  if (isIncomplete) {
+    notices.push([t("reportIncompleteTitle"), `${t(INCOMPLETE_REASON_KEYS[scanStatus] ?? "reportReasonEarly")} ${t("reportIncompleteBody")}`]);
+  }
+  if (counts.untested > 0) notices.push([`${t("reportUntested", { n: counts.untested })}.`, t("reportUntestedBody")]);
+  if (scan.xssBudget !== null) notices.push(["", t("budgetNote", { n: scan.xssBudget })]);
 
-  const levelSummary = LEVELS
-    .filter((level) => level !== "untested")
-    .map((level) => ({ level, count: countBy((item) => item.level === level) }))
+  // Bulunma sırasıyla; panelin çizgisiyle aynı okunur
+  const pins = findings
+    .toSorted((a, b) => (scan.foundAt[a.id]?.at ?? 0) - (scan.foundAt[b.id]?.at ?? 0))
+    .map((item) => {
+      const n = numberOf.get(item.id)!;
+      const { labelKey, depth } = LEVEL_MARKS[item.level];
+      return `
+        <li><a class="${item.level}" href="#bulgu-${n}" aria-label="${n}. ${t(labelKey)}: ${getTitle(item)}"><i style="height:${depth * 22}px"></i><b></b>${n}</a></li>`;
+    });
+
+  const levels = LEVELS.filter((level) => level !== "untested")
+    .map((level) => ({ level, count: findings.filter((item) => item.level === level).length }))
     .filter(({ level, count }) => count > 0 || ALWAYS_SHOWN.includes(level))
-    .map(({ level, count }) => `<span>${renderBadge(level, t)}<b>${formatCount(count)}</b></span>`)
-    .join("");
+    .map(({ level, count }) => renderLevel(level, t, formatCount(count)));
+
+  const facts: [string, string | number][] = [
+    [t("reportTested"), t("reportTestedSplit", { total: formatCount(counts.tested), sqli: results.sqli.length, xss: results.xss.length })],
+    [t("reportVulns"), formatCount(counts.vulnerable)],
+    [t("reportSafe"), formatCount(counts.safe)],
+    [t("untestedBadge"), formatCount(counts.untested)],
+    [t("reportDuration"), formatSpan(duration, lang)],
+  ];
 
   // Bulgusu olmayan tür açıkça yazılır: "bakılmadı" ile "bulunmadı" karışmasın
-  const emptyRows = categories
-    .filter(({ vulns }) => vulns === 0)
-    .map(({ id, untested }) => `
-                    <tr><td colspan="5" class="empty">${CATEGORY_LABELS[id]}: ${getEmptyFindingsText(untested)}</td></tr>`);
+  const emptyLines = (["sqli", "xss"] as const)
+    .filter((category) => !findings.some((item) => item.category === category))
+    .map((category) => {
+      const untested = untestedItems.filter((item) => item.category === category).length;
+      let text = emptyText;
+      if (!isIncomplete && counts.total === 0) text = t("noTargetsFound");
+      else if (!isIncomplete && untested > 0) text = t("reportEmptyUntested", { untested: t("reportUntested", { n: untested }) });
+      return `
+      <p class="aside"><strong>${CATEGORY_LABELS[category]}:</strong> ${text}</p>`;
+    });
 
-  const renderItem = ({ level, category, result }: FindingItem) => {
+  const summaryRows = findings.map((item) => `
+          <tr>
+            <td class="n">${numberOf.get(item.id)}</td>
+            <td>${renderLevel(item.level, t)}</td>
+            <td><a href="#bulgu-${numberOf.get(item.id)}">${getTitle(item)}</a></td>
+            <td><code>${pathOf(item)}</code></td>
+            <td><code>${paramOf(item)}</code></td>
+          </tr>`);
+
+  const renderFinding = (item: FindingItem) => {
+    const { result, category, level } = item;
     const { target } = result;
-    const detail = level === "untested" ? getUntestedReason(result) : result.evidence;
+    const method = toMethod(result.detection_method);
+    const certainty = getCertainty(result);
+    const found = scan.foundAt[item.id];
+    const example = method && FIX_EXAMPLES[method];
+    const methodName = method ? t(METHOD_KEYS[method]) : escapeHtml(result.detection_method ?? "-");
     return `
-                    <tr>
-                        <td>${renderBadge(level, t)}</td>
-                        <td>${CATEGORY_LABELS[category]}</td>
-                        <td class="path"><code>${escapeHtml(getTargetPath(target.url))}</code></td>
-                        <td><code>${escapeHtml(target.param_name)}</code></td>
-                        <td class="evidence"><code>${escapeHtml(detail || "-")}</code></td>
-                    </tr>`;
+      <article class="finding" id="bulgu-${numberOf.get(item.id)}">
+        <header>
+          <p class="tags">${renderLevel(level, t)}${certainty ? `<span class="tag ${certainty}">${t(certainty === "proven" ? "certaintyProven" : "certaintyStrong")}</span>` : ""}</p>
+          <h3><span>${numberOf.get(item.id)}</span>${getTitle(item)}</h3>
+          <p class="lead">${t(method ? `reason_${method}` : "reason_unknown")}</p>
+        </header>
+        <h4>${t("detailEvidence")}</h4>
+        <code class="box">${escapeHtml(result.evidence || "-")}</code>${method && example ? `
+        <h4>${t("detailFix")}</h4>
+        <p>${t(`fix_${method}`)}</p>
+        <div class="box example">
+          <p>${t("detailExample")}</p>
+          <p>${t("exampleBefore")}</p><pre>${escapeHtml(example.before)}</pre>
+          <p>${t("exampleAfter")}</p><pre>${escapeHtml(example.after)}</pre>
+        </div>` : ""}
+        <h4>${t("detailMeaning")}</h4>
+        <p>${t(method ? `meaning_${method}` : "meaning_unknown")}</p>
+        <h4>${t("detailTech")}</h4>
+        <dl class="tech">
+          <div><dt>${t("detailMethod")}</dt><dd>${CATEGORY_LABELS[category]}, ${methodName}</dd></div>
+          <div><dt>${t("detailParam")}</dt><dd><code>${paramOf(item)}</code></dd></div>
+          <div><dt>${t("detailFoundAt")}</dt><dd>${found ? formatDuration(found.t) : "-"}</dd></div>
+          <div class="wide"><dt>${t("detailAddress")}</dt><dd><code>${escapeHtml([target.method, target.url].filter(Boolean).join(" "))}</code></dd></div>
+        </dl>
+      </article>`;
   };
-  const findingRows = [
-    ...items.filter((item) => item.level !== "untested").map(renderItem),
-    ...emptyRows,
-    ...items.filter((item) => item.level === "untested").map(renderItem),
-  ].join("");
-
-  const endpointRows = endpoints.length > 0
-    ? endpoints.map((ep) => `
-                    <tr>
-                        <td><code>${escapeHtml(ep.method)}</code></td>
-                        <td><code>${escapeHtml(ep.url)}</code></td>
-                    </tr>`).join("")
-    : `
-                    <tr><td colspan="2" class="empty">${emptyText}</td></tr>`;
 
   const now = new Date();
+  const scope = [
+    t("reportScopePages", { n: scan.pageCount }),
+    t(scan.withAuth ? "reportScopeAuth" : "reportScopeNoAuth"),
+    t("reportScopeKinds"),
+  ].join(" ");
 
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${t("reportTitle")} - ${escapeHtml(targetUrl)}</title>
-    <style>${STYLES}
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${t("reportTitle")} - ${escapeHtml(targetUrl)}</title>
+  <style>${fontCss}${STYLES}
+  </style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>Siber<span>Seyyah</span> ${t("reportHeading")}</h1>
-            <p>${t("reportTarget")}: <strong>${escapeHtml(targetUrl)}</strong> | ${t("reportDate")}: ${now.toLocaleString(lang === "tr" ? "tr-TR" : "en-GB")}</p>
-        </header>
-
-${isIncomplete ? `        <div class="notice" role="alert">
-            <strong>${t("reportIncompleteTitle")}</strong><br>
-            ${incompleteReason} ${t("reportIncompleteBody")}
-        </div>
-
-` : ""}${untestedCount > 0 ? `        <div class="notice" role="alert">
-            <strong>${untestedText}.</strong><br>
-            ${t("reportUntestedBody")}
-        </div>
-
-` : ""}        <div class="grid">${renderCard(t("reportVulns"), formatCount(totalVulns), vulnTone(totalVulns, untestedCount))}${categories.map(({ id, vulns, untested }) => renderCard(CARD_TITLES[id], formatCount(vulns), vulnTone(vulns, untested))).join("")}${renderCard(t("reportDuration"), timeStr)}
-        </div>
-        <div class="grid three">${renderCard(t("reportTested"), formatCount(testedCount))}${renderCard(t("reportSafe"), formatCount(safeCount))}${renderCard(t("untestedBadge"), formatCount(untestedCount), untestedCount > 0 ? "uncertain" : "")}
-        </div>
-
-        <div class="section">
-            <h2>${t("reportLevels")}</h2>
-            <div class="levels">${levelSummary}</div>
-        </div>
-
-        <div class="section">
-            <h2>${t("reportFindings")}</h2>
-            <div class="scroll"><table>
-                <thead>
-                    <tr>
-                        <th>${t("reportColLevel")}</th>
-                        <th>${t("reportColType")}</th>
-                        <th>${t("detailAddress")}</th>
-                        <th>${t("detailParam")}</th>
-                        <th>${t("reportColEvidence")}</th>
-                    </tr>
-                </thead>
-                <tbody>${findingRows}
-                </tbody>
-            </table></div>
-        </div>
-
-        <div class="section">
-            <h2>${t("reportEndpoints")}</h2>
-            <div class="scroll"><table>
-                <thead>
-                    <tr>
-                        <th>${t("reportColMethod")}</th>
-                        <th>URL</th>
-                    </tr>
-                </thead>
-                <tbody>${endpointRows}
-                </tbody>
-            </table></div>
-        </div>
-
-        <footer>
-            ${t("reportFooter")}<br>
-            SiberSeyyah &copy; ${now.getFullYear()}
-        </footer>
-    </div>
+  <header>
+    <p class="brand">${MARK}SiberSeyyah</p>
+    <h1>${t("reportHeading")}</h1>
+    <p class="meta">${t("reportTarget")}: <strong>${escapeHtml(targetUrl)}</strong><br>${t("reportDate")}: ${now.toLocaleString(lang === "tr" ? "tr-TR" : "en-GB")}</p>
+    <p class="scope">${scope}</p>${notices.map(([title, body]) => `
+    <div class="notice" role="note">${title && `<strong>${title}</strong><br>`}${body}</div>`).join("")}
+  </header>
+  <main>${pins.length ? `
+    <ol class="sounding">${pins.join("")}
+    </ol>` : ""}
+    <section>
+      <h2>${t("reportOverview")}</h2>
+      <p class="levels">${levels.join("")}</p>
+      <dl class="facts">${facts.map(([label, value]) => `
+        <div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}
+      </dl>
+      <p class="aside">${t("reportNotSafe")}</p>
+    </section>
+    <section>
+      <h2>${t("reportFindings")}</h2>${emptyLines.join("")}${findings.length ? `
+      <table class="stack">
+        <thead><tr><th class="n"></th><th>${t("reportColLevel")}</th><th>${t("reportColFinding")}</th><th>${t("detailAddress")}</th><th>${t("detailParam")}</th></tr></thead>
+        <tbody>${summaryRows.join("")}
+        </tbody>
+      </table>${findings.map(renderFinding).join("")}` : ""}
+    </section>${untestedItems.length ? `
+    <section>
+      <h2>${t("reportUntestedList")}</h2>
+      <table class="stack">
+        <thead><tr><th>${t("detailAddress")}</th><th>${t("detailParam")}</th><th>${t("reportColReason")}</th></tr></thead>
+        <tbody>${untestedItems.map((item) => `
+          <tr><td><code>${pathOf(item)}</code></td><td><code>${paramOf(item)}</code></td><td>${escapeHtml(getUntestedReason(item.result))}</td></tr>`).join("")}
+        </tbody>
+      </table>
+    </section>` : ""}
+    <section>
+      <h2>${t("reportEndpoints")}</h2>${endpoints.length ? `
+      <table>
+        <thead><tr><th>${t("reportColMethod")}</th><th>${t("detailAddress")}</th></tr></thead>
+        <tbody>${endpoints.map(({ method, url }) => `
+          <tr><td><code>${escapeHtml(method)}</code></td><td><code>${escapeHtml(url)}</code></td></tr>`).join("")}
+        </tbody>
+      </table>` : `
+      <p class="aside">${emptyText}</p>`}
+    </section>
+  </main>
+  <footer>${t("reportFooter")}</footer>
 </body>
 </html>
 `;
 }
 
 /** İndirilen dosyanın adını döner. */
-export default function downloadReport(scan: ScanState, lang: Lang): string {
-  const url = URL.createObjectURL(new Blob([buildHtmlReport(scan, lang)], { type: "text/html;charset=utf-8" }));
+export default async function downloadReport(scan: ScanState, lang: Lang): Promise<string> {
+  const { loadReportFonts } = await import("./reportFonts.ts");
+  const html = buildHtmlReport(scan, lang, await loadReportFonts());
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
   const host = URL.canParse(scan.targetUrl) ? new URL(scan.targetUrl).hostname.replace(/[^a-z0-9]/gi, "_").toLowerCase() : "hedef";
   const file = `siberseyyah-rapor-${host}.html`;
 

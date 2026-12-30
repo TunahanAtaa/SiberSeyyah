@@ -2,22 +2,23 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import labDark from "../../assets/lab-dark.webp";
 import labLight from "../../assets/lab-light.webp";
+import labMobileDark from "../../assets/lab-mobile-dark.webp";
+import labMobileLight from "../../assets/lab-mobile-light.webp";
 import { usePreferences } from "../../app/preferences.context.tsx";
-import { METHOD_KEYS } from "../../scan/findings.ts";
+import { ButtonLink } from "../../ui/Button.tsx";
 import LogLine from "../../ui/LogLine.tsx";
 import Mark from "../../ui/Mark.tsx";
-import { SeverityLabel } from "../../ui/Severity.tsx";
 import SiteHeader, { HeaderLink } from "../../ui/SiteHeader.tsx";
-import { COPY, METHOD_ROWS } from "./copy.ts";
-import { FINAL, getFound } from "./recording.ts";
-import Replay from "./Replay.tsx";
+import { COPY } from "./copy.ts";
+import { FINAL, FOUND } from "./recording.ts";
+import Sounding from "./Sounding.tsx";
 import TargetForm from "./TargetForm.tsx";
 
 const WRAP = "mx-auto max-w-[1360px] px-4 sm:px-8";
 const SECTION = `${WRAP} py-16 lg:py-24`;
 
 const SQLI_SAMPLE = FINAL.logs.filter((log) => log.raw?.includes("/api/search'") && log.raw.includes("[SQLi]")).slice(-6);
-const STORED_XSS = getFound(FINAL).find(({ item }) => item.result.detection_method === "dom_execution_stored");
+const STORED_XSS = FOUND.find(({ result }) => result.detection_method === "dom_execution_stored");
 
 function SectionTitle({ title, lead, id }: { title: string; lead: string; id?: string }) {
   return (
@@ -34,13 +35,13 @@ function Steps() {
 
   // Her adımın yanında kayıttan gerçek bir çıktı durur
   const samples: ReactNode[] = [
-    <ul key="pages" aria-label={copy.noMatchPages} className="space-y-1.5 font-mono text-xs text-secondary">
+    <ul key="pages" aria-label={copy.pagesLabel} className="space-y-1.5 font-mono text-xs text-secondary">
       {FINAL.pages.map(({ url }) => <li key={url}>{url}</li>)}
     </ul>,
     <div key="sqli" className="space-y-1.5">
       {SQLI_SAMPLE.map((log, index) => <LogLine key={index} log={log} />)}
     </div>,
-    <p key="xss" className="font-mono text-xs text-secondary [overflow-wrap:anywhere]">{STORED_XSS?.item.result.evidence}</p>,
+    <p key="xss" className="font-mono text-xs text-secondary [overflow-wrap:anywhere]">{STORED_XSS?.result.evidence}</p>,
     <div key="report">
       <p className="text-sm font-semibold">{copy.reportHas}</p>
       <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm text-secondary sm:grid-cols-2">
@@ -68,34 +69,6 @@ function Steps() {
   );
 }
 
-function Methods() {
-  const { lang, t } = usePreferences();
-  const copy = COPY[lang];
-  return (
-    <table className="mt-12 w-full border-collapse text-left max-md:block">
-      <thead className="max-md:sr-only">
-        <tr className="border-b border-control text-sm text-muted">
-          <th scope="col" className="py-3 pr-8 font-semibold">{copy.colMethod}</th>
-          <th scope="col" className="py-3 pr-8 font-semibold">{copy.colProof}</th>
-          <th scope="col" className="py-3 font-semibold">{copy.colLevel}</th>
-        </tr>
-      </thead>
-      <tbody className="max-md:block">
-        {METHOD_ROWS.map(({ method, kind, severity }) => (
-          <tr key={method} className="border-b border-line max-md:block max-md:py-4">
-            <th scope="row" className="py-4 pr-8 text-base font-semibold max-md:block max-md:p-0">
-              {t(METHOD_KEYS[method])}
-              <span className="ml-2 text-sm font-medium text-muted">{kind}</span>
-            </th>
-            <td className="py-4 pr-8 text-base text-secondary max-md:block max-md:px-0 max-md:py-1">{copy.proofs[method]}</td>
-            <td className="py-4 max-md:block max-md:p-0"><SeverityLabel level={severity} /></td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
 export default function LandingPage() {
   const { lang, theme, t } = usePreferences();
   const copy = COPY[lang];
@@ -104,57 +77,54 @@ export default function LandingPage() {
     <div className="min-h-dvh overflow-x-clip">
       <SiteHeader>
         <HeaderLink to="#how">{copy.navHow}</HeaderLink>
-        <HeaderLink to="#methods">{copy.navMethods}</HeaderLink>
+        <HeaderLink to="/docs/vulnerability-modules">{copy.navMethods}</HeaderLink>
         <HeaderLink to="/docs">{t("docs")}</HeaderLink>
       </SiteHeader>
 
       <main id="content" tabIndex={-1} className="outline-none">
-        <section className={`${WRAP} pb-10 pt-10 lg:pb-12 lg:pt-14`}>
-          <h1 className="type-wide max-w-[15ch] text-hero font-extrabold sm:max-w-[19ch]">{copy.title}</h1>
-          <div className="mt-7 grid grid-cols-1 items-start gap-x-16 gap-y-8 lg:mt-9 lg:grid-cols-2">
-            <p className="max-w-xl text-lg text-secondary">{copy.lead}</p>
-            <TargetForm />
+        <section className={`${WRAP} grid grid-cols-1 items-end gap-x-16 gap-y-6 pb-9 pt-9 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-10 lg:pt-11`}>
+          <h1 className="type-wide text-hero font-extrabold">{copy.title}</h1>
+          <div>
+            <p className="max-w-xl text-base text-secondary lg:text-lg">{copy.lead}</p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <ButtonLink to="/scan" variant="primary">{t("openLab")}</ButtonLink>
+              <ButtonLink to="/docs">{copy.install}</ButtonLink>
+            </div>
+            <p className="mt-3 text-sm text-muted">{copy.installNote}</p>
           </div>
         </section>
 
-        <Replay />
+        <Sounding />
 
-        <section className={SECTION} aria-labelledby="how">
-          <SectionTitle id="how" title={copy.howTitle} lead={copy.howLead} />
-          <Steps />
-        </section>
-
-        <section className="border-t border-line" aria-labelledby="methods">
-          <div className={SECTION}>
-            <SectionTitle id="methods" title={copy.methodsTitle} lead={copy.methodsLead} />
-            <Methods />
-          </div>
-        </section>
-
-        <section className="border-t border-line bg-surface">
-          <div className={SECTION}>
-            <SectionTitle title={copy.labTitle} lead={copy.labBody} />
+        <section className={SECTION}>
+          <SectionTitle title={copy.labTitle} lead={copy.labBody} />
+          <picture>
+            <source media="(max-width: 767px)" srcSet={theme === "dark" ? labMobileDark : labMobileLight} width={780} height={1520} />
             <img
               src={theme === "dark" ? labDark : labLight}
               alt={copy.labAlt}
               width={1440}
               height={900}
               loading="lazy"
-              className="mt-12 block h-auto w-full rounded border border-line"
+              className="mt-10 block h-auto w-full rounded border border-line"
             />
-            <dl className="mt-10 grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-3">
-              {copy.labPoints.map(({ title, body }) => (
-                <div key={title}>
-                  <dt className="text-base font-bold">{title}</dt>
-                  <dd className="mt-1.5 text-sm text-secondary">{body}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+          </picture>
         </section>
 
+        <div className="border-t border-line bg-surface">
+        <section className={SECTION} aria-labelledby="how">
+          <SectionTitle id="how" title={copy.howTitle} lead={copy.howLead} />
+          <Steps />
+        </section>
+        </div>
+
         <section className={`${SECTION} grid gap-x-16 gap-y-10 lg:grid-cols-2`}>
-          <SectionTitle title={copy.limitsTitle} lead={copy.limitsLead} />
+          <div>
+            <SectionTitle title={copy.limitsTitle} lead={copy.limitsLead} />
+            <Link to="/docs/vulnerability-modules" className="mt-5 inline-flex min-h-11 items-center text-sm font-semibold underline decoration-control underline-offset-4 hover:decoration-fg">
+              {copy.limitsMore}
+            </Link>
+          </div>
           <ul>
             {copy.limits.map((limit) => (
               <li key={limit} className="border-t border-line py-4 text-base first:border-t-0 first:pt-0">{limit}</li>

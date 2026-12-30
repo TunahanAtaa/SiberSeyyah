@@ -27,9 +27,13 @@ const note = (tone: "info" | "warning", text: string): Block => ({ type: "note",
 
 const INSTALL_BACKEND = `git clone https://github.com/TunahanAtaa/SiberSeyyah.git
 cd SiberSeyyah/backend
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
-playwright install chromium
-uvicorn main:app`;
+playwright install chromium`;
+
+const RUN_BACKEND = "uvicorn main:app";
+const WS_URL_EXAMPLE = "VITE_WS_URL=ws://127.0.0.1:9000/ws/scan npm run dev";
 
 const INSTALL_FRONTEND = `cd SiberSeyyah/frontend
 npm install
@@ -41,16 +45,20 @@ const tr: DocSection[] = [
     title: "Kurulum",
     lead: "SiberSeyyah iki parçadan oluşur: taramayı yapan Python sunucusu ve onu yöneten web arayüzü. İkisi de kendi makinenizde çalışır.",
     blocks: [
+      note("warning", "Tarama hedefe gerçek istekler gönderir ve formları doldurur. Yalnızca size ait olan ya da test izni aldığınız sistemlerde kullanın."),
       h("gereksinimler", "Gereksinimler"),
       list("Python 3.10 veya üstü", "Node.js 22.22 veya üstü", "Playwright'ın Chromium tarayıcısı (aşağıdaki komut kurar)"),
       h("hizli-kurulum", "Sunucuyu başlatma"),
       code("bash", INSTALL_BACKEND),
-      p("Sunucu `127.0.0.1:8000` adresinde dinler."),
+      p("Windows'ta üçüncü satır `python -m venv venv`, dördüncü satır `venv\\Scripts\\activate` olur."),
+      p("Kurulum bitince, aynı pencerede sunucuyu başlatın:"),
+      code("bash", RUN_BACKEND),
+      p("`Uvicorn running on http://127.0.0.1:8000` satırını görünce sunucu hazırdır. Komut geri dönmez; bu pencere tarama boyunca açık kalmalı. Sonraki açılışlarda yalnızca ortamı etkinleştirip bu komutu çalıştırmanız yeter."),
       h("arayuz", "Arayüzü başlatma"),
       p("İkinci bir terminalde:"),
       code("bash", INSTALL_FRONTEND),
-      p("Terminalde yazan adresi tarayıcıda açın. Sunucu başka bir adresteyse arayüzü `VITE_WS_URL` ortam değişkeniyle başlatın."),
-      note("warning", "Tarama hedefe gerçek istekler gönderir ve formları doldurur. Yalnızca size ait olan ya da test izni aldığınız sistemlerde kullanın."),
+      p("Arayüz `http://localhost:5180` adresinde açılır. Tarama sunucusunu başka bir portta çalıştırıyorsanız adresini arayüzü başlatırken verin:"),
+      code("bash", WS_URL_EXAMPLE),
     ],
   },
   {
@@ -61,7 +69,7 @@ const tr: DocSection[] = [
       h("dinamik-dom-analizi", "Sayfa nasıl okunur"),
       p("Sayfa açıldıktan sonra bağlantılar, formlar ve düğmeler sayfanın kendisinden toplanır. Aynı anda sayfanın yaptığı API istekleri de dinlenir; test hedeflerinin bir bölümü buradan çıkar."),
       p("Çerez onayı gibi sayfayı örten pencereler, forma dokunmadan önce kapatılmaya çalışılır."),
-      note("info", "Taramanın başındaki ekran görüntüsü laboratuvardaki Ekran görünümünde durur. Motorun doğru sayfayı gördüğünü oradan doğrulayabilirsiniz."),
+      note("info", "Taramanın başındaki ekran görüntüsü paneldeki Ekran görünümünde durur. Motorun doğru sayfayı gördüğünü oradan doğrulayabilirsiniz."),
     ],
   },
   {
@@ -77,7 +85,7 @@ const tr: DocSection[] = [
       ),
       note("info", "Giriş yapılmadan açılmayan sayfalar yalnızca girişli taramada gezilir."),
       h("liste-ve-harita", "Harita ve liste"),
-      p("Laboratuvardaki Yüzey görünümü adresleri ağaç olarak çizer ve bulgu çıkanları seviyesiyle işaretler. İşaretli bir adrese basınca o adresin bulguları açılır. Liste görünümünde adresler aranabilir ve kopyalanabilir."),
+      p("Paneldeki Yüzey görünümü adresleri ağaç olarak çizer ve bulgu çıkanları seviyesiyle işaretler. İşaretli bir adrese basınca o adresin bulguları açılır. Liste görünümünde adresler aranabilir ve kopyalanabilir."),
     ],
   },
   {
@@ -100,6 +108,8 @@ const tr: DocSection[] = [
       ),
       h("dogrulama", "Önem seviyesi"),
       p("Seviye tespit yöntemine göre belirlenir: giriş atlatma, UNION ve kalıcı XSS kritik; hata tabanlı ve mantıksal SQLi yüksek; diğer XSS türleri orta. Sayısal bir CVSS puanı üretilmez."),
+      p("Önem ile kesinlik ayrı bilgilerdir. “Kanıtlandı” etiketi, veri döndüğünü, girişin açıldığını ya da kodun çalıştığını gösterir. “Güçlü belirti” ise hata tabanlı ve mantıksal testlerde kullanılır: cevap beklenmedik biçimde değişmiştir, ama veri okunduğu gösterilmemiştir. Bu bulguları elle doğrulayın."),
+      p("Adres üzerinden yapılan XSS denemeleri tarama başına 120 sayfa açılışıyla sınırlıdır. Sınır dolarsa kalan denemeler atlanır; özet ve rapor bunu yazar."),
       note("info", "Zaman tabanlı kör SQL Injection kapsam dışıdır. Hata veren testler “test edilemedi” olarak ayrı gösterilir ve güvenli sayılmaz."),
     ],
   },
@@ -124,16 +134,20 @@ const en: DocSection[] = [
     title: "Setup",
     lead: "SiberSeyyah has two parts: the Python server that runs the scan and the web interface that controls it. Both run on your own machine.",
     blocks: [
+      note("warning", "A scan sends real requests to the target and submits forms. Use it only on systems you own or have permission to test."),
       h("gereksinimler", "Requirements"),
       list("Python 3.10 or later", "Node.js 22.22 or later", "Playwright's Chromium browser (installed by the command below)"),
       h("hizli-kurulum", "Start the server"),
       code("bash", INSTALL_BACKEND),
-      p("The server listens on `127.0.0.1:8000`."),
+      p("On Windows the third line is `python -m venv venv` and the fourth is `venv\\Scripts\\activate`."),
+      p("When the installation is done, start the server in the same window:"),
+      code("bash", RUN_BACKEND),
+      p("The server is ready when you see `Uvicorn running on http://127.0.0.1:8000`. The command does not return; keep this window open while you scan. Next time, activate the environment and run only this command."),
       h("arayuz", "Start the interface"),
       p("In a second terminal:"),
       code("bash", INSTALL_FRONTEND),
-      p("Open the address shown in the terminal. If the server runs elsewhere, start the interface with the `VITE_WS_URL` environment variable."),
-      note("warning", "A scan sends real requests to the target and submits forms. Use it only on systems you own or have permission to test."),
+      p("The interface opens at `http://localhost:5180`. If the scan server runs on another port, pass its address when you start the interface:"),
+      code("bash", WS_URL_EXAMPLE),
     ],
   },
   {
@@ -144,7 +158,7 @@ const en: DocSection[] = [
       h("dinamik-dom-analizi", "How a page is read"),
       p("Once a page opens, links, forms and buttons are collected from the page itself. The API requests it makes are recorded at the same time; some of the test targets come from there."),
       p("Overlays such as cookie notices are closed where possible before a form is touched."),
-      note("info", "The screenshot from the start of the scan is in the Screen view of the lab. Use it to confirm that the engine saw the right page."),
+      note("info", "The screenshot from the start of the scan is in the Screen view of the scanner. Use it to confirm that the engine saw the right page."),
     ],
   },
   {
@@ -160,7 +174,7 @@ const en: DocSection[] = [
       ),
       note("info", "Pages that need a session are visited only when login is on."),
       h("liste-ve-harita", "Map and list"),
-      p("The Surface view in the lab draws addresses as a tree and marks the ones with findings by severity. Press a marked address to open its findings. In the list view you can search and copy addresses."),
+      p("The Surface view in the scanner draws addresses as a tree and marks the ones with findings by severity. Press a marked address to open its findings. In the list view you can search and copy addresses."),
     ],
   },
   {
@@ -183,6 +197,8 @@ const en: DocSection[] = [
       ),
       h("dogrulama", "Severity"),
       p("Severity follows from the detection method: auth bypass, UNION and stored XSS are critical; error-based and boolean-based SQLi are high; other XSS types are medium. No numeric CVSS score is produced."),
+      p("Severity and certainty are separate. “Proven” means that data came back, login opened or the code ran. “Strong sign” is used for error-based and boolean-based tests: the response changed in an unexpected way, but reading data was not shown. Verify those findings by hand."),
+      p("XSS attempts through the address are limited to 120 page loads per scan. If the limit is reached the rest are skipped, and the summary and the report say so."),
       note("info", "Time-based blind SQL injection is out of scope. Tests that fail are shown separately as “not tested” and do not count as safe."),
     ],
   },

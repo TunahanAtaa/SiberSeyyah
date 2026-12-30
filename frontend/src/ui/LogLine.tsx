@@ -4,7 +4,7 @@ import cx from "../lib/cx.ts";
 import { classifyLog, splitTag, type LogEntry, type LogTone } from "../scan/logs.ts";
 
 const TONES: Record<LogTone, string> = {
-  confirmed: "font-bold text-critical",
+  confirmed: "font-bold text-fg",
   error: "text-critical",
   muted: "text-muted",
   normal: "text-secondary",

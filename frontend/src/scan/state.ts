@@ -35,6 +35,8 @@ export interface ScanState {
   endpoints: Endpoint[];
   results: Results;
   foundAt: Record<string, Moment>;
+  /** XSS adres denemeleri sınıra takıldıysa sınırın kendisi; kalan denemeler yapılmamıştır. */
+  xssBudget: number | null;
   screenshot: string | null;
   authBlocked: BlockedRequest[];
   /** Sunucu anahtarlı bir "error" bildirdiyse kapanış "başarısız" sayılır. */
@@ -58,6 +60,7 @@ export const IDLE_STATE: ScanState = {
   endpoints: [],
   results: { sqli: [], xss: [] },
   foundAt: {},
+  xssBudget: null,
   screenshot: null,
   authBlocked: [],
   fatalError: false,
@@ -105,6 +108,8 @@ function handleLogKey(state: ScanState, now: number, message: Extract<ServerMess
       return enterPhase(state, now, "sqli");
     case "xss_dispatcher_started":
       return enterPhase(state, now, "xss");
+    case "xss_budget_reached":
+      return { ...state, xssBudget: Number(message.limit) || 0 };
     default:
       return state;
   }
